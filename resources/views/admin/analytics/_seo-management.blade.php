@@ -50,6 +50,108 @@
         @endforeach
     </div>
 
+    @isset($seoAudit)
+        <div id="seo-coverage" class="mt-8">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-[#2D3748]">ページ別SEOの入力状況</h3>
+                    <p class="mt-1 text-sm leading-7 text-[#718096]">
+                        公開中の作品・キャラクターのSEOタイトル・SEO説明・SEOキーワードの未設定件数です。
+                        空欄のページは作品・キャラクター情報から自動作成した内容で表示されます。
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('admin.analytics.seo.export', ['only_issues' => 1]) }}" class="oshi-btn oshi-btn-sub">
+                        要対応ページをCSV出力
+                    </a>
+                    <a href="{{ route('admin.analytics.seo.export') }}" class="oshi-btn oshi-btn-sub">
+                        全ページをCSV出力
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-4 overflow-x-auto">
+                <table class="w-full min-w-[640px] text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-[#E2E8F0] text-[#718096]">
+                            <th class="py-2 pr-4">種類</th>
+                            <th class="py-2 pr-4 text-right">公開数</th>
+                            <th class="py-2 pr-4 text-right">SEOタイトル未設定</th>
+                            <th class="py-2 pr-4 text-right">SEO説明未設定</th>
+                            <th class="py-2 pr-4 text-right">SEOキーワード未設定</th>
+                            <th class="py-2 pr-4 text-right">検索ワード未設定</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (['works' => '作品', 'characters' => 'キャラクター'] as $key => $label)
+                            @php($coverage = $seoAudit[$key])
+                            <tr class="border-b border-[#EDF2F7] font-bold text-[#2D3748]">
+                                <td class="py-3 pr-4">{{ $label }}</td>
+                                <td class="py-3 pr-4 text-right">{{ number_format($coverage['published']) }}</td>
+                                @foreach (['missing_title', 'missing_description', 'missing_keywords', 'missing_search_keywords'] as $metric)
+                                    <td class="py-3 pr-4 text-right {{ $coverage[$metric] > 0 ? 'text-[#C53030]' : 'text-[#2F855A]' }}">
+                                        {{ number_format($coverage[$metric]) }}
+                                        @if ($coverage['published'] > 0)
+                                            <span class="text-xs text-[#718096]">
+                                                （{{ round(($coverage['published'] - $coverage[$metric]) / $coverage['published'] * 100) }}%入力済）
+                                            </span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="mt-3 text-sm font-bold text-[#2D3748]">
+                SEOタイトルの重複：{{ number_format($seoAudit['duplicate_titles']) }}種類
+                <span class="font-normal text-[#718096]">（同じタイトルのページが複数あると、検索結果でどちらか一方しか表示されにくくなります）</span>
+            </p>
+
+            @if (($seoIssues ?? collect())->isNotEmpty())
+                <details class="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-4" open>
+                    <summary class="cursor-pointer font-bold text-[#2D3748]">
+                        要対応ページ（上位{{ $seoIssues->count() }}件）
+                    </summary>
+
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full min-w-[700px] text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-[#E2E8F0] text-[#718096]">
+                                    <th class="py-2 pr-4">種類</th>
+                                    <th class="py-2 pr-4">名前</th>
+                                    <th class="py-2 pr-4">問題点</th>
+                                    <th class="py-2 pr-4">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($seoIssues as $issue)
+                                    <tr class="border-b border-[#EDF2F7] align-top">
+                                        <td class="py-2 pr-4">{{ $issue['type_label'] }}</td>
+                                        <td class="py-2 pr-4 font-bold">{{ $issue['name'] }}</td>
+                                        <td class="py-2 pr-4">
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($issue['problems'] as $problem)
+                                                    <span class="rounded-full bg-[#FFF5F5] px-2 py-0.5 text-xs font-bold text-[#C53030]">{{ $problem }}</span>
+                                                @endforeach
+                                            </div>
+                                        </td>
+                                        <td class="py-2 pr-4 whitespace-nowrap">
+                                            <a href="{{ $issue['edit_url'] }}" class="font-bold text-blue-700 underline">編集</a>
+                                            <a href="{{ $issue['public_url'] }}" target="_blank" rel="noopener" class="ml-2 text-blue-700 underline">公開ページ</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            @endif
+        </div>
+    @endisset
+
     <form
         method="POST"
         action="{{ route('admin.analytics.seo.update') }}"
@@ -144,6 +246,8 @@
                 <li>無関係な人気語は登録せず、実際の表記揺れだけを設定する</li>
                 <li>Search Consoleでサイトマップと主要ページを定期確認する</li>
                 <li>descriptionはページ内容を正確に要約する</li>
+                <li>SEOキーワードは「キャラ名 身長」のように登録すると、ページ内の「よくある質問」と構造化データ（FAQ）に反映されます。値が未登録の項目は表示されません</li>
+                <li>CSVで一括登録した後は <code>php artisan sitemap:generate</code> でサイトマップを更新する</li>
             </ul>
         </div>
 

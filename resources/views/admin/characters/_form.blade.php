@@ -169,6 +169,23 @@
 
     </div>
 
+    <div class="mt-4 rounded-2xl border border-[#FED7E2] bg-[#FFF7FA] p-4" id="character-seo-fields">
+        <p class="mb-1 block font-bold">検索結果の表示（SEO）</p>
+        <p class="mb-3 text-sm leading-6 text-[#718096]">空欄の場合はキャラクター情報から自動で作成します。</p>
+
+        <label for="seo_title" class="mb-1 block font-bold">SEOタイトル</label>
+        <input id="seo_title" name="seo_title" type="text" maxlength="255" class="{{ $fieldClass }}"
+            value="{{ old('seo_title', $currentCharacter?->seo_title ?? '') }}">
+
+        <label for="seo_description" class="mb-1 mt-3 block font-bold">SEO説明（description）</label>
+        <textarea id="seo_description" name="seo_description" rows="3" maxlength="320" class="{{ $fieldClass }}">{{ old('seo_description', $currentCharacter?->seo_description ?? '') }}</textarea>
+
+        <label for="seo_keywords" class="mb-1 mt-3 block font-bold">SEOキーワード</label>
+        <textarea id="seo_keywords" name="seo_keywords" rows="3" class="{{ $fieldClass }}"
+            placeholder="例：キャラ名 声優, キャラ名 身長, キャラ名 部活">{{ old('seo_keywords', $currentCharacter?->seo_keywords ?? '') }}</textarea>
+        <p class="text-sm leading-6 text-[#718096]">カンマ区切り。「キャラ名 身長」のように登録すると、該当する登録情報をページ内の「よくある質問」に表示します。</p>
+    </div>
+
     <div class="mt-4">
         <label for="family_structure" class="mb-1 block font-bold">家族構成</label>
         <textarea id="family_structure" name="family_structure" rows="3" class="{{ $fieldClass }}">{{ old('family_structure', $currentCharacter?->family_structure ?? '') }}</textarea>

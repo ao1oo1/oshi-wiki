@@ -568,6 +568,14 @@ Route::middleware([
     )->name('analytics.index');
 
     Route::get(
+        'analytics/seo/export',
+        [
+            \App\Http\Controllers\Admin\WriterAnalyticsController::class,
+            'seoExport',
+        ]
+    )->name('analytics.seo.export');
+
+    Route::get(
         'analytics/export',
         [
             \App\Http\Controllers\Admin\WriterAnalyticsController::class,

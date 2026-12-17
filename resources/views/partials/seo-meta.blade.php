@@ -163,7 +163,10 @@
     content="{{ $seoNoindex ? 'noindex, follow' : 'index, follow, max-image-preview:large' }}"
 >
 
-<meta property="og:type" content="website">
+<meta
+    property="og:type"
+    content="{{ request()->routeIs('public.works.show', 'public.characters.show') ? 'article' : 'website' }}"
+>
 <meta property="og:site_name" content="Oshi-Wiki">
 <meta property="og:title" content="{{ $seoTitleText }}">
 <meta property="og:description" content="{{ $seoDescriptionText }}">
@@ -196,3 +199,5 @@
 @endif
 
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $seoTitleText }}">
+<meta name="twitter:description" content="{{ $seoDescriptionText }}">

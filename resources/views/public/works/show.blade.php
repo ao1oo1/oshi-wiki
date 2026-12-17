@@ -16,19 +16,7 @@
     <title>{{ $entitySeo['title'] ?? $work->title }} | Oshi-Wiki</title>
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @if (! empty($entitySeo['jsonLd']))
-        <script type="application/ld+json">
-            {!! json_encode(
-                $entitySeo['jsonLd'],
-                JSON_UNESCAPED_UNICODE
-                    | JSON_UNESCAPED_SLASHES
-                    | JSON_HEX_TAG
-                    | JSON_HEX_AMP
-                    | JSON_HEX_APOS
-                    | JSON_HEX_QUOT
-            ) !!}
-        </script>
-    @endif
+    @include('partials.entity-json-ld')
 </head>
 <body>
 
@@ -657,6 +645,10 @@
         'public.partials.impression-ads',
         ['position' => 'page_bottom']
     )
+<div class="oshi-container mt-8">
+    @include('public.partials.entity-faq')
+</div>
+
 @include('public.partials.work-seo-internal-links')
 
 @include('public.partials.legal-footer')

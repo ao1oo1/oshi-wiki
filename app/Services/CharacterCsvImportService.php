@@ -238,6 +238,10 @@ class CharacterCsvImportService
             'real_name',
             'aliases',
             'name_english',
+            'search_keywords',
+            'seo_title',
+            'seo_description',
+            'seo_keywords',
             'gender',
             'age',
             'birthday',
@@ -297,6 +301,8 @@ class CharacterCsvImportService
                     'spoiler_level'
                 ),
                 'source_checked_at' => $this->normalizeDate($value),
+                'seo_title' => $value === null ? null : mb_substr($value, 0, 255),
+                'seo_description' => $value === null ? null : mb_substr($value, 0, 320),
                 default => $value,
             };
         }

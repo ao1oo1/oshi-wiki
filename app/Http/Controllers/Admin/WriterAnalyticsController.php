@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\SeoAuditService;
 use App\Services\Admin\WriterAnalyticsService;
 use App\Models\Character;
 use App\Models\Work;
@@ -17,7 +18,8 @@ class WriterAnalyticsController extends Controller
 {
     public function index(
         Request $request,
-        WriterAnalyticsService $analytics
+        WriterAnalyticsService $analytics,
+        SeoAuditService $seoAudit
     ): View {
         $this->authorizeSuperAdmin($request);
 
@@ -54,7 +56,63 @@ class WriterAnalyticsController extends Controller
                 'sitemap_url' => route('public.sitemap'),
                 'robots_url' => url('/robots.txt'),
             ],
+            'seoAudit' => $seoAudit->summary(),
+            'seoIssues' => $seoAudit->issues(50),
         ]);
+    }
+
+    /**
+     * 公開中の作品・キャラクターのSEO項目点検結果をCSVで出力する。
+     */
+    public function seoExport(
+        Request $request,
+        SeoAuditService $seoAudit
+    ): StreamedResponse {
+        $this->authorizeSuperAdmin($request);
+
+        $onlyIssues = $request->boolean('only_issues');
+        $rows = $seoAudit->rows();
+
+        if ($onlyIssues) {
+            $rows = $rows->filter(fn (array $row) => $row['problems'] !== []);
+        }
+
+        return response()->streamDownload(
+            function () use ($rows): void {
+                $handle = fopen('php://output', 'wb');
+
+                fwrite($handle, "\xEF\xBB\xBF");
+                fputcsv($handle, [
+                    'type',
+                    'id',
+                    'name',
+                    'seo_title',
+                    'seo_description',
+                    'seo_keywords',
+                    'problems',
+                    'edit_url',
+                    'public_url',
+                ]);
+
+                foreach ($rows as $row) {
+                    fputcsv($handle, [
+                        $row['type'],
+                        $row['id'],
+                        $row['name'],
+                        $row['seo_title'],
+                        $row['seo_description'],
+                        $row['seo_keywords'],
+                        implode(' / ', $row['problems']),
+                        $row['edit_url'],
+                        $row['public_url'],
+                    ]);
+                }
+
+                fclose($handle);
+            },
+            'oshi-wiki-seo-audit-' . now()->format('Ymd') . '.csv',
+            ['Content-Type' => 'text/csv; charset=UTF-8']
+        );
     }
 
     public function export(
