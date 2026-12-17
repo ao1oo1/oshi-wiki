@@ -42,6 +42,10 @@
             'sounds' => ['作中で重要な音・環境音', '任意'],
             'symbolic_motifs' => ['作品や舞台の象徴的なモチーフ', '任意'],
             'required_belongings' => ['指定の持ち物・必携品', '任意'],
+            'search_keywords' => ['検索ワード・略称（カンマ・改行区切り）', '任意'],
+            'seo_title' => ['SEOタイトル（255文字以内・目安70文字）。空欄なら自動で作ります', '任意'],
+            'seo_description' => ['SEO説明文（320文字以内・目安160文字）。空欄なら自動で作ります', '任意'],
+            'seo_keywords' => ['SEOキーワード（カンマ・読点・改行区切り）', '任意'],
             'status' => ['published / draft / private', '任意'],
         ];
     @endphp

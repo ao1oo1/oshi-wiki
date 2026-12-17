@@ -53,6 +53,12 @@
         @endif
 
 @if (auth()->user()?->isSuperAdmin())
+        <a href="{{ route('admin.home.index') }}" class="{{ request()->routeIs('admin.home.*') ? 'active' : '' }}">
+            トップページ管理
+        </a>
+    @endif
+
+@if (auth()->user()?->isSuperAdmin())
         <a href="{{ route('admin.monetization.services.index') }}" class="{{ request()->routeIs('admin.monetization.*') ? 'active' : '' }}">
             収益管理
         </a>

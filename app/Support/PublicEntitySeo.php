@@ -14,6 +14,7 @@ class PublicEntitySeo
         '本名' => 'real_name',
         '別名・愛称' => 'aliases',
         '英語表記' => 'name_english',
+        'CV' => 'voice_actors',
         '性別' => 'gender',
         '年齢' => 'age',
         '誕生日' => 'birthday',
@@ -152,7 +153,8 @@ class PublicEntitySeo
             );
 
         $keywords = self::keywords(
-            self::splitKeywords($character->seo_keywords ?? null)->merge([
+            collect([
+                $character->seo_keywords,
                 $character->name,
                 $character->name_kana,
                 $character->real_name,
@@ -304,7 +306,8 @@ class PublicEntitySeo
             );
 
         $keywords = self::keywords(
-            self::splitKeywords($work->seo_keywords ?? null)->merge([
+            collect([
+                $work->seo_keywords,
                 $work->title,
                 $work->title_kana,
                 $work->search_keywords,
@@ -385,7 +388,7 @@ class PublicEntitySeo
         $name = (string) $character->name;
 
         $questions = [
-            '声優' => ['voice_actor', '%sの声優は誰？', '%sの声優は%sです。'],
+            '声優' => ['voice_actors', '%sの声優は誰？', '%sの声優は%sです。'],
             '身長' => ['height', '%sの身長は？', '%sの身長は%sです。'],
             '誕生日' => ['birthday', '%sの誕生日はいつ？', '%sの誕生日は%sです。'],
             '年齢' => ['age', '%sの年齢は？', '%sの年齢は%sです。'],

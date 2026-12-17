@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Tag;
 use App\Models\Work;
+use App\Services\HomePageContentService;
 use App\Support\PublicEntitySeo;
 use Illuminate\View\View;
 
 class WorkController extends Controller
 {
-    public function home(): View
+    public function home(HomePageContentService $homePageContent): View
     {
         $keyword = trim((string) request('keyword', ''));
         $tagId = request('tag_id');
@@ -26,7 +27,8 @@ class WorkController extends Controller
                     $query
                         ->where('characters.status', 'published')
                         ->with('tags')
-                        ->orderBy('characters.name');
+                        ->reorder()
+                        ->orderBy('characters.id');
                 },
             ])
             ->where('status', 'published')
@@ -83,6 +85,9 @@ class WorkController extends Controller
             'isHome' => true,
             'worksCount' => $worksCount,
             'tagsCount' => $tagsCount,
+            'popularWorks' => $homePageContent->popularWorks(),
+            'pickupWorks' => $homePageContent->pickupWorks(),
+            'homeNews' => $homePageContent->news(),
         ]);
     }
 
@@ -103,7 +108,8 @@ class WorkController extends Controller
                     $query
                         ->where('characters.status', 'published')
                         ->with('tags')
-                        ->orderBy('characters.name');
+                        ->reorder()
+                        ->orderBy('characters.id');
                 },
             ])
             ->where('status', 'published')
@@ -218,6 +224,8 @@ class WorkController extends Controller
                 function ($tagQuery) use ($like): void {
                     $tagQuery
                         ->where('tags.name', 'like', $like)
+                        ->orWhere('tags.reading', 'like', $like)
+                        ->orWhere('tags.aliases', 'like', $like)
                         ->orWhere('tags.type', 'like', $like)
                         ->orWhere(
                             'tags.description',
@@ -340,6 +348,11 @@ class WorkController extends Controller
                                         $like
                                     )
                                     ->orWhere(
+                                        'characters.voice_actors',
+                                        'like',
+                                        $like
+                                    )
+                                    ->orWhere(
                                         'characters.species',
                                         'like',
                                         $like
@@ -438,6 +451,8 @@ class WorkController extends Controller
                                                     'like',
                                                     $like
                                                 )
+                                                ->orWhere('tags.reading', 'like', $like)
+                                                ->orWhere('tags.aliases', 'like', $like)
                                                 ->orWhere(
                                                     'tags.type',
                                                     'like',
@@ -473,10 +488,10 @@ class WorkController extends Controller
         abort_unless($work->status === 'published', 404);
 
         $work->load([
-            'tags',
+            'tags' => fn ($query) => $query->orderedForDisplay(),
             'linkedCharacters' => function ($query) {
                 $query->where('characters.status', 'published')
-                    ->with('tags')
+                    ->with(['tags' => fn ($tagQuery) => $tagQuery->orderedForDisplay()])
                     ->reorder()
                     ->orderBy('characters.id');
             },

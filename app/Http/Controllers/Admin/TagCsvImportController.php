@@ -37,30 +37,20 @@ class TagCsvImportController extends Controller
     {
         abort_unless(auth()->user()?->canManageAllAdminFeatures(), 403, 'タグ管理のこの操作は最高管理者のみ可能です。');
         $rows = [
-            [
-                'name',
-                'type',
-                'description',
-                'status',
-            ],
-            [
-                '学園',
-                'genre',
-                '学校や学園を舞台にした作品・キャラクター用タグ',
-                'published',
-            ],
-            [
-                '忍者',
-                'genre',
-                '忍者・忍術に関するタグ',
-                'published',
-            ],
-            [
-                '一人称あり',
-                'meta',
-                '一人称情報が登録されているキャラクター用タグ',
-                'draft',
-            ],
+            ['name', 'reading', 'aliases', 'type', 'subcategory', 'applies_to', 'summary', 'description', 'writing_notes', 'sort_order', 'status'],
+            ['学園', 'がくえん', '学校、スクール', 'genre', 'setting', 'both',
+                '学校や学園が舞台の作品・キャラクター', '学校や学園を舞台にした作品・キャラクター用タグ',
+                'クラス・部活・委員会などの所属もあわせて確認すると書きやすくなります。', '0', 'published'],
+            ['忍者', 'にんじゃ', '忍び、ニンジャ', 'genre', 'theme', 'both',
+                '忍者・忍術が登場する', '忍者・忍術に関するタグ', '', '0', 'published'],
+            ['幼なじみ', 'おさななじみ', '幼馴染', 'relationship', 'friendship', 'characters',
+                '子どもの頃から近くで育った間柄', '幼い頃からの付き合いがあるキャラクター同士に付けるタグ',
+                '呼び方の変化（あだ名→名前呼び など）に注目すると関係性を表現しやすくなります。', '0', 'published'],
+            ['敬語キャラ', 'けいごきゃら', '丁寧語、ですます口調', 'character', 'speech', 'characters',
+                '基本的に敬語で話す', '誰に対しても敬語・丁寧語で話すキャラクター用タグ',
+                '敬語が崩れる相手・場面があるかを補足（note）に書いておくと便利です。', '0', 'published'],
+            ['一人称あり', 'いちにんしょうあり', '', 'meta', 'data_status', 'characters',
+                '一人称が登録済み', '一人称情報が登録されているキャラクター用タグ', '', '0', 'draft'],
         ];
 
         return response($this->toCsv($rows), 200, [

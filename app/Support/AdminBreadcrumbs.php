@@ -94,6 +94,9 @@ final class AdminBreadcrumbs
             Str::startsWith($name, 'admin.contact-messages.') =>
                 self::contactMessageItems($name),
 
+            Str::startsWith($name, 'admin.home.') =>
+                [self::item('トップページ管理', self::routeUrl('admin.home.index'))],
+
             Str::startsWith($name, 'admin.trash.') =>
                 [self::item('ゴミ箱', self::routeUrl('admin.trash.index'))],
 

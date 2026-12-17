@@ -114,7 +114,7 @@ class Work extends Model
 
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class)->withTimestamps();
+        return $this->belongsToMany(Tag::class)->withPivot('note')->withTimestamps();
     }
 
     public function characters(): HasMany

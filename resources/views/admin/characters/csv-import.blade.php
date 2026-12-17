@@ -26,7 +26,7 @@
                         CSV取り込み
                     </h1>
                     <p class="oshi-muted">
-                        CSVをアップロードして、複数のキャラクターをまとめて登録できます。
+                        CSVをアップロードして、複数のキャラクターをまとめて登録・更新できます。
                     </p>
                 </div>
 
@@ -49,7 +49,7 @@
                 <p>旧形式の<code>work_id</code>のみでも取り込めます。その場合は主作品として登録されます。</p>
             </div>
 
-            <form method="POST" action="{{ route('admin.characters.csv-import.store') }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('admin.characters.csv-import.store') }}" enctype="multipart/form-data" id="character-csv-import-form">
                 @csrf
 
                 <div class="mb-5">
@@ -93,13 +93,23 @@
                         name="csv_file"
                         accept=".csv,text/csv"
                         class="w-full rounded border border-gray-300 p-3"
+                        required
                     >
+                    @error('csv_file')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <button type="submit" class="oshi-btn">
-                    CSVから一括登録する
-                </button>
+                @include('admin.characters.import._update-options')
+
+                <div class="mt-6">
+                    <button type="submit" class="oshi-btn">
+                        CSVから一括登録・更新する
+                    </button>
+                </div>
             </form>
+
+            @include('admin.characters.import._progress')
         </div>
 
         <div class="oshi-card mt-6">
@@ -134,6 +144,7 @@
                         <tr><td>real_name</td><td>本名</td><td>任意</td></tr>
                         <tr><td>aliases</td><td>別名・愛称</td><td>任意</td></tr>
                         <tr><td>name_english</td><td>英語表記</td><td>任意</td></tr>
+                        <tr><td>voice_actors</td><td>CV（声優）。シーズン・媒体ごとの違いも自由に書けます（セル内の改行も可）。列名は cv でも取り込めます</td><td>任意</td></tr>
                         <tr><td>gender</td><td>性別</td><td>任意</td></tr>
                         <tr><td>age / birthday</td><td>年齢・生年月日／誕生日</td><td>任意</td></tr>
                         <tr><td>height / weight / blood_type</td><td>身長・体重・血液型</td><td>任意</td></tr>
@@ -157,6 +168,9 @@
                         <tr><td>source_reliability</td><td>high / medium / low。高・中・低も可。</td><td>任意</td></tr>
                         <tr><td>source_checked_at</td><td>確認日。YYYY-MM-DD形式。</td><td>任意</td></tr>
                         <tr><td>spoiler_level</td><td>none / minor / major / latest_chapter / anime_spoiler。日本語表記も可。</td><td>任意</td></tr>
+                        <tr><td>seo_title</td><td>SEOタイトル（255文字以内・目安70文字）。空欄なら自動で作ります</td><td>任意</td></tr>
+                        <tr><td>seo_description</td><td>SEO説明文（320文字以内・目安160文字）。空欄なら自動で作ります</td><td>任意</td></tr>
+                        <tr><td>seo_keywords</td><td>SEOキーワード（カンマ・読点・改行区切り）</td><td>任意</td></tr>
                         <tr><td>status</td><td>published / draft / private</td><td>任意</td></tr>
                         <tr><td>tag_ids</td><td>タグIDをカンマ区切りで指定</td><td>任意</td></tr>
                         <tr><td>tag_names</td><td>既存タグ名をカンマ区切りで指定</td><td>任意</td></tr>

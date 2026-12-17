@@ -74,8 +74,8 @@ class SeoKeywordsStructureTest extends TestCase
         $work = Work::factory()->create(['status' => 'published']);
 
         $path = $this->csv([
-            ['work_id', 'character_name', 'search_keywords', 'seo_title', 'seo_description', 'seo_keywords'],
-            [$work->id, 'CSVキャラ', 'しーえすぶい', 'CSVキャラのプロフィール', 'CSVキャラの説明です。', 'CSVキャラ 身長,CSVキャラ 部活'],
+            ['work_id', 'character_name', 'seo_title', 'seo_description', 'seo_keywords'],
+            [$work->id, 'CSVキャラ', 'CSVキャラのプロフィール', 'CSVキャラの説明です。', 'CSVキャラ 身長,CSVキャラ 部活'],
         ]);
 
         $result = app(CharacterCsvImportService::class)->import($path, null, 'published');
@@ -83,7 +83,6 @@ class SeoKeywordsStructureTest extends TestCase
         $this->assertSame([], $result['errors']);
         $this->assertDatabaseHas('characters', [
             'name' => 'CSVキャラ',
-            'search_keywords' => 'しーえすぶい',
             'seo_title' => 'CSVキャラのプロフィール',
             'seo_description' => 'CSVキャラの説明です。',
             'seo_keywords' => 'CSVキャラ 身長,CSVキャラ 部活',
@@ -105,6 +104,7 @@ class SeoKeywordsStructureTest extends TestCase
             'birthday' => '公式未公表',
             'affiliation' => '青道高校野球部',
             'school_grade_class' => '1年C組',
+            'voice_actors' => '逢坂良太',
             'seo_title' => '沢村栄純のプロフィール｜身長・性格まとめ',
             'seo_description' => '青道高校野球部の投手、沢村栄純のプロフィールです。身長や所属、口調をまとめています。',
             'seo_keywords' => '沢村栄純 部活,沢村栄純 身長,沢村栄純 声優',
@@ -124,8 +124,9 @@ class SeoKeywordsStructureTest extends TestCase
             ->assertSee('沢村栄純の部活は？')
             ->assertSee('"@type":"FAQPage"', false)
             ->assertSee('"@type":"BreadcrumbList"', false)
-            ->assertDontSee('沢村栄純の誕生日はいつ？')
-            ->assertDontSee('沢村栄純の声優は誰？');
+            ->assertSee('沢村栄純の声優は誰？')
+            ->assertSee('沢村栄純の声優は逢坂良太です。')
+            ->assertDontSee('沢村栄純の誕生日はいつ？');
 
         $this->assertStringContainsString(
             '沢村栄純 部活',

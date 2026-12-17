@@ -46,6 +46,7 @@ class Character extends Model
         'real_name',
         'aliases',
         'name_english',
+        'voice_actors',
         'search_keywords',
         'seo_title',
         'seo_description',
@@ -103,7 +104,7 @@ class Character extends Model
 
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class)->withTimestamps();
+        return $this->belongsToMany(Tag::class)->withPivot('note')->withTimestamps();
     }
 
     public function work(): BelongsTo

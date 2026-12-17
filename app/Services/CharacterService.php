@@ -28,8 +28,9 @@ class CharacterService
     public function create(array $data): Character
     {
         $tagIds = $data['tag_ids'] ?? [];
+        $tagNotes = array_key_exists('tag_notes', $data) ? (array) $data['tag_notes'] : null;
         $linkedWorkIds = $data['linked_work_ids'] ?? [];
-        unset($data['tag_ids'], $data['linked_work_ids']);
+        unset($data['tag_ids'], $data['tag_notes'], $data['linked_work_ids']);
 
         $data = $this->applyReviewRule($data, false);
 
@@ -41,7 +42,7 @@ class CharacterService
         $data['status'] = $data['status'] ?? 'draft';
 
         $character = $this->repository->create($data);
-        $this->repository->syncTags($character, $tagIds);
+        $this->repository->syncTags($character, $tagIds, $tagNotes);
         $this->workLinkService->sync(
             $character,
             $linkedWorkIds,
@@ -54,14 +55,15 @@ class CharacterService
     public function update(Character $character, array $data): bool
     {
         $tagIds = $data['tag_ids'] ?? [];
+        $tagNotes = array_key_exists('tag_notes', $data) ? (array) $data['tag_notes'] : null;
         $linkedWorkIds = $data['linked_work_ids'] ?? [];
-        unset($data['tag_ids'], $data['linked_work_ids']);
+        unset($data['tag_ids'], $data['tag_notes'], $data['linked_work_ids']);
 
         $data = $this->applyReviewRule($data, true);
         $data['status'] = $data['status'] ?? $character->status;
 
         $updated = $this->repository->update($character, $data);
-        $this->repository->syncTags($character, $tagIds);
+        $this->repository->syncTags($character, $tagIds, $tagNotes);
 
         $character->refresh();
 

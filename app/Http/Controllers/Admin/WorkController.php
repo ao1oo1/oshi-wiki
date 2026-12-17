@@ -58,7 +58,7 @@ class WorkController extends Controller
                 ->whereHas('childWorks')
                 ->orderBy('title')
                 ->get(),
-            'tags' => app(TagService::class)->all(),
+            'tags' => Tag::query()->forWorks()->orderedForDisplay()->get(),
         ]);
     }
 
@@ -72,8 +72,8 @@ class WorkController extends Controller
 
         return view('admin.works.create', [
             'tags' => Tag::query()
-                ->whereNull('deleted_at')
-                ->orderBy('name')
+                ->forWorks()
+                ->orderedForDisplay()
                 ->get(),
             'parentWorkOptions' => Work::query()
                 ->whereNull('parent_work_id')
@@ -122,7 +122,10 @@ class WorkController extends Controller
                 'canonEvents',
                 'termUsages',
             ]),
-            'tags' => app(TagService::class)->all(),
+            'tags' => Tag::query()
+                ->where(fn ($q) => $q->forWorks()->orWhereIn('tags.id', $work->tags->pluck('id')))
+                ->orderedForDisplay()
+                ->get(),
             'parentWorkOptions' => Work::query()
                 ->whereNull('parent_work_id')
                 ->whereKeyNot($work->id)

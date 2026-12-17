@@ -108,6 +108,8 @@
                     作品名・キャラクター名・タグ・説明文・章名・物語詳細をまとめて検索できます。
                     スペース区切りでAND検索できます。
                 </p>
+
+                @include('public.partials.home-news')
             @endif
         </section>
 
@@ -199,6 +201,11 @@
                 </div>
             @endif
         </section>
+        @endif
+
+        @if ($isHome ?? false)
+            @include('public.partials.popular-works')
+            @include('public.partials.pickup-works')
         @endif
 
         <section class="oshi-section">

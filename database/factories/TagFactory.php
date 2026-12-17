@@ -14,7 +14,7 @@ class TagFactory extends Factory
         return [
             'name' => $name,
             'slug' => Str::slug($name) ?: 'tag-' . fake()->unique()->numberBetween(1, 999999),
-            'type' => 'general',
+            'type' => 'other',
             'description' => null,
             'status' => 'published',
         ];

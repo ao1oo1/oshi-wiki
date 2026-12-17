@@ -45,22 +45,31 @@
         </section>
 
         <section class="oshi-section">
-            @if ($tags->count())
-                <div class="oshi-card">
-                    <div class="flex flex-wrap gap-2">
-                        @foreach ($tags as $tag)
-                            <a
-                                href="{{ route('public.works.index', ['tag_id' => $tag->id]) }}"
-                                class="oshi-chip"
-                            >
-                                {{ $tag->name }}
-                                <span class="oshi-muted">
-                                    {{ ($tag->works_count ?? 0) + ($tag->characters_count ?? 0) }}
-                                </span>
-                            </a>
-                        @endforeach
+            @if (($tagGroups ?? collect())->isNotEmpty())
+                @foreach (\App\Support\TagTaxonomy::TYPES as $groupType => $groupLabel)
+                    @continue(! $tagGroups->has($groupType))
+                    <div class="oshi-card oshi-tag-group" id="tags-{{ $groupType }}">
+                        <h2 class="oshi-tag-group-title">{{ $groupLabel }}</h2>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($tagGroups[$groupType] as $tag)
+                                <a
+                                    href="{{ route('public.works.index', ['tag_id' => $tag->id]) }}"
+                                    class="oshi-chip"
+                                    @if ($tag->summary) title="{{ $tag->summary }}" @endif
+                                >
+                                    {{ $tag->name }}
+                                    <span class="oshi-muted">
+                                        {{ ($tag->works_count ?? 0) + ($tag->characters_count ?? 0) }}
+                                    </span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endforeach
+                <style>
+                    .oshi-tag-group + .oshi-tag-group { margin-top: 16px; }
+                    .oshi-tag-group-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; }
+                </style>
 
             @else
                 <div class="oshi-card">

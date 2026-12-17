@@ -39,6 +39,7 @@ class CharacterTextImportController extends Controller
             'work_id' => ['required', 'exists:works,id'],
             'name' => ['required', 'string', 'max:255'],
             'name_kana' => ['nullable', 'string', 'max:255'],
+            'voice_actors' => ['nullable', 'string', 'max:2000'],
             'age' => ['nullable', 'string', 'max:255'],
             'affiliation' => ['nullable', 'string', 'max:255'],
             'grade_class' => ['nullable', 'string', 'max:255'],
@@ -73,6 +74,7 @@ class CharacterTextImportController extends Controller
 ■ミョウジ　ナマエ
 名前: 苗字　名前　
 読み仮名: ミョウジ　ナマエ
+CV: アニメ1期は〇〇〇〇。2期より〇〇〇〇。
 年齢: 20歳
 所属: 〇〇学園
 一人称: わたし

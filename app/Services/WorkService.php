@@ -39,6 +39,7 @@ class WorkService
     public function create(array $data): Work
     {
         return DB::transaction(function () use ($data): Work {
+            $tagNotes = array_key_exists('tag_notes', $data) ? (array) $data['tag_notes'] : null;
             [$workData, $tagIds, $canonEvents, $termUsages] = $this->splitRelatedData($data);
 
             $workData = $this->applyReviewRule($workData);
@@ -48,7 +49,7 @@ class WorkService
             $workData['slug'] = $this->makeSlug($workData['title']);
 
             $work = $this->repository->create($workData);
-            $this->repository->syncTags($work, $tagIds);
+            $this->repository->syncTags($work, $tagIds, $tagNotes);
             $this->repository->syncCanonEvents($work, $canonEvents);
             $this->repository->syncTermUsages($work, $termUsages);
 
@@ -59,6 +60,7 @@ class WorkService
     public function update(Work $work, array $data): bool
     {
         return DB::transaction(function () use ($work, $data): bool {
+            $tagNotes = array_key_exists('tag_notes', $data) ? (array) $data['tag_notes'] : null;
             [$workData, $tagIds, $canonEvents, $termUsages] = $this->splitRelatedData($data);
 
             $workData = $this->applyReviewRule($workData);
@@ -71,7 +73,7 @@ class WorkService
             $workData['slug'] = $this->makeSlug($workData['title'], $work->id);
 
             $updated = $this->repository->update($work, $workData);
-            $this->repository->syncTags($work, $tagIds);
+            $this->repository->syncTags($work, $tagIds, $tagNotes);
             $this->repository->syncCanonEvents($work, $canonEvents);
             $this->repository->syncTermUsages($work, $termUsages);
 
@@ -104,7 +106,7 @@ class WorkService
         $canonEvents = $this->filterCanonEvents($data['canon_events'] ?? []);
         $termUsages = $this->filterTermUsages($data['term_usages'] ?? []);
 
-        unset($data['tag_ids'], $data['canon_events'], $data['term_usages']);
+        unset($data['tag_ids'], $data['tag_notes'], $data['canon_events'], $data['term_usages']);
 
         return [$data, $tagIds, $canonEvents, $termUsages];
     }

@@ -215,47 +215,20 @@
                     </p>
                 </div>
 
-                <div class="mt-6 rounded-2xl border border-[#FED7E2] bg-[#FFF7FA] p-4" id="work-seo-fields">
-                    <p class="oshi-label">検索結果の表示（SEO）</p>
-                    <p class="mb-3 text-sm leading-6 text-[#718096]">
-                        空欄の場合は作品情報から自動で作成します。
-                    </p>
-                    <label for="seo_title" class="oshi-label">SEOタイトル</label>
-                    <input id="seo_title" name="seo_title" type="text" maxlength="255" class="oshi-input"
-                        value="{{ old('seo_title', $work->seo_title ?? '') }}"
-                        placeholder="例：作品名の登場人物・キャラクター一覧｜身長・誕生日・性格・相関図まとめ">
-                    <p class="mt-1 text-xs text-[#718096]">検索結果では全角30〜35文字程度まで表示されます。</p>
-
-                    <label for="seo_description" class="oshi-label mt-4">SEO説明（description）</label>
-                    <textarea id="seo_description" name="seo_description" rows="3" maxlength="320" class="oshi-input">{{ old('seo_description', $work->seo_description ?? '') }}</textarea>
-                    <p class="mt-1 text-xs text-[#718096]">120文字前後でページ内容を要約します。</p>
-
-                    <label for="seo_keywords" class="oshi-label mt-4">SEOキーワード</label>
-                    <textarea id="seo_keywords" name="seo_keywords" rows="4" class="oshi-input"
-                        placeholder="例：キャラ名 声優, キャラ名 身長, キャラ名 クラス">{{ old('seo_keywords', $work->seo_keywords ?? '') }}</textarea>
-                    <p class="mt-1 text-xs text-[#718096]">
-                        カンマ区切り。狙いたい検索語を登録すると、ページ内の「よくある質問」や構造化データに使われます。
-                    </p>
-                </div>
-
+                @include('admin.partials.seo-fields', ['seoModel' => $work ?? null, 'seoKind' => 'work'])
             </div>
             <div class="md:col-span-2">
                 <p class="oshi-label">作品タグ</p>
                 <div class="work-tag-options rounded-xl border border-gray-200 bg-white p-4">
-                    @forelse (($tags ?? collect()) as $tag)
-                        <label class="work-tag-option">
-                            <input
-                                type="checkbox"
-                                name="tag_ids[]"
-                                value="{{ $tag->id }}"
-                                class="work-tag-checkbox"
-                                @checked(in_array($tag->id, old('tag_ids', isset($work) ? $work->tags->pluck('id')->toArray() : [])))
-                            >
-                            <span>{{ $tag->name }}</span>
-                        </label>
-                    @empty
+                    @if (($tags ?? collect())->isNotEmpty())
+                        @include('admin.partials.tag-picker', [
+                            'tags' => $tags,
+                            'current' => isset($work) ? $work->tags : collect(),
+                            'notePlaceholder' => '補足（例：学園編以降が該当）',
+                        ])
+                    @else
                         <p class="oshi-muted">登録済みのタグがありません。</p>
-                    @endforelse
+                    @endif
                 </div>
             </div>
             @if (auth()->user()?->isSuperAdmin())

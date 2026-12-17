@@ -65,8 +65,8 @@ class CharacterController extends Controller
             'characters' => $characters,
             'works' => Work::query()->latest()->get(),
             'tags' => \App\Models\Tag::query()
-                ->where('type', 'character')
-                ->orderBy('name')
+                ->forCharacters()
+                ->orderedForDisplay()
                 ->get(),
             'selectedWorkId' => $selectedWorkId,
             'selectedTagId' => $selectedTagId,
@@ -82,8 +82,8 @@ class CharacterController extends Controller
             'works' => Work::query()->latest()->get(),
             'selectedWorkId' => request('work_id'),
             'tags' => \App\Models\Tag::query()
-                ->where('type', 'character')
-                ->orderBy('name')
+                ->forCharacters()
+                ->orderedForDisplay()
                 ->get(),
         ]);
     }
@@ -129,8 +129,8 @@ class CharacterController extends Controller
             'character' => $character->load(['tags', 'linkedWorks']),
             'works' => Work::query()->latest()->get(),
             'tags' => \App\Models\Tag::query()
-                ->where('type', 'character')
-                ->orderBy('name')
+                ->where(fn ($q) => $q->forCharacters()->orWhereIn('tags.id', $character->tags->pluck('id')))
+                ->orderedForDisplay()
                 ->get(),
         ]);
     }

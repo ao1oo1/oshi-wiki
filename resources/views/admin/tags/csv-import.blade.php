@@ -53,7 +53,27 @@
 
         <div class="oshi-card mt-6">
             <h2 class="mb-3 text-xl font-bold">CSVの形式</h2>
-            <p>列名：name,type,description,status</p>
+            <p>列名：name,reading,aliases,type,subcategory,applies_to,summary,description,writing_notes,sort_order,status</p>
+            <ul class="mt-3 list-disc pl-6 text-sm leading-7">
+                <li><strong>name</strong>（タグ名）だけ必須です。ほかの列は省略できます（既存タグの更新で列を省くと、今の値のままになります）。</li>
+                <li><strong>type</strong>（種類）：{{ implode(' / ', array_map(fn ($k, $v) => $k.'＝'.$v, array_keys(\App\Support\TagTaxonomy::TYPES), \App\Support\TagTaxonomy::TYPES)) }}。日本語の表示名でも取り込めます。空欄は other です。</li>
+                <li><strong>subcategory</strong>（小分類）：種類ごとに決まった値です（例：character の speech＝口調・話し方）。日本語の表示名でも取り込めます。</li>
+                <li><strong>applies_to</strong>（付けられる対象）：both / works / characters</li>
+                <li><strong>aliases</strong>（別名）は「、」区切り、<strong>sort_order</strong>（表示順）は数字です。</li>
+                <li>サンプルCSVをダウンロードすると、すべての列の書き方を確認できます。</li>
+            </ul>
+            <details class="mt-3 text-sm">
+                <summary class="cursor-pointer font-bold">小分類の一覧</summary>
+                <table class="mt-2 w-full text-left">
+                    @foreach (\App\Support\TagTaxonomy::SUBCATEGORIES as $type => $subs)
+                        @continue(empty($subs))
+                        <tr class="border-t">
+                            <th class="py-2 pr-4 align-top">{{ $type }}<br><span class="font-normal">{{ \App\Support\TagTaxonomy::typeLabel($type) }}</span></th>
+                            <td class="py-2">@foreach ($subs as $k => $v)<span class="mr-3 inline-block">{{ $k }}＝{{ $v }}</span>@endforeach</td>
+                        </tr>
+                    @endforeach
+                </table>
+            </details>
         </div>
     </div>
 </x-app-layout>

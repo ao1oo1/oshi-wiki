@@ -46,24 +46,21 @@
                     </div>
 
                     <div class="mb-4">
-                        <label for="type" class="mb-1 block font-medium">分類</label>
-                        <input
-                            id="type"
-                            type="text"
-                            name="type"
-                            value="{{ old('type', $tag->type) }}"
-                            class="w-full rounded border-gray-300"
-                        >
+                        @include('admin.tags._classification_fields', ['tag' => $tag])
                     </div>
 
                     <div class="mb-4">
-                        <label for="description" class="mb-1 block font-medium">説明</label>
+                        <label for="description" class="mb-1 block font-medium">詳しい説明</label>
                         <textarea
                             id="description"
                             name="description"
                             rows="4"
                             class="w-full rounded border-gray-300"
                         >{{ old('description', $tag->description) }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        @include('admin.tags._detail_fields', ['tag' => $tag])
                     </div>
 
                     @if (auth()->user()?->isSuperAdmin())
