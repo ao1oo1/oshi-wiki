@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Tag;
 use App\Models\Work;
+use App\Services\HomePageContentService;
 use App\Support\PublicEntitySeo;
 use Illuminate\View\View;
 
 class WorkController extends Controller
 {
-    public function home(): View
+    public function home(HomePageContentService $homePageContent): View
     {
         $keyword = trim((string) request('keyword', ''));
         $tagId = request('tag_id');
@@ -26,7 +27,8 @@ class WorkController extends Controller
                     $query
                         ->where('characters.status', 'published')
                         ->with('tags')
-                        ->orderBy('characters.name');
+                        ->reorder()
+                        ->orderBy('characters.id');
                 },
             ])
             ->where('status', 'published')
@@ -83,6 +85,9 @@ class WorkController extends Controller
             'isHome' => true,
             'worksCount' => $worksCount,
             'tagsCount' => $tagsCount,
+            'popularWorks' => $homePageContent->popularWorks(),
+            'pickupWorks' => $homePageContent->pickupWorks(),
+            'homeNews' => $homePageContent->news(),
         ]);
     }
 
@@ -103,7 +108,8 @@ class WorkController extends Controller
                     $query
                         ->where('characters.status', 'published')
                         ->with('tags')
-                        ->orderBy('characters.name');
+                        ->reorder()
+                        ->orderBy('characters.id');
                 },
             ])
             ->where('status', 'published')

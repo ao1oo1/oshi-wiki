@@ -45,6 +45,7 @@
         @endif
 
 @if (auth()->user()?->isSuperAdmin())
+                <a href="{{ route('admin.home.index') }}">トップページ管理</a>
                 <a href="{{ route('admin.monetization.services.index') }}">収益管理</a>
             @endif
 

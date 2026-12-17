@@ -584,3 +584,18 @@ Route::get(
         \App\Http\Middleware\ScopedMaintenanceMode::class,
     ])
     ->name('public.sitemap');
+
+// トップページ管理（人気作品・ピックアップ・NEWS）※最高管理者のみ（コントローラ側で判定）
+Route::middleware(['auth', 'admin.user', 'password.changed'])->prefix('admin/home')->name('admin.home.')->group(function (): void {
+    Route::get('/', [\App\Http\Controllers\Admin\HomeContentController::class, 'index'])->name('index');
+
+    Route::post('works', [\App\Http\Controllers\Admin\HomeContentController::class, 'storeWork'])->name('works.store');
+    Route::patch('works/{featured}/move', [\App\Http\Controllers\Admin\HomeContentController::class, 'moveWork'])->name('works.move');
+    Route::patch('works/{featured}/toggle', [\App\Http\Controllers\Admin\HomeContentController::class, 'toggleWork'])->name('works.toggle');
+    Route::delete('works/{featured}', [\App\Http\Controllers\Admin\HomeContentController::class, 'destroyWork'])->name('works.destroy');
+
+    Route::post('news', [\App\Http\Controllers\Admin\HomeContentController::class, 'storeNews'])->name('news.store');
+    Route::put('news/{news}', [\App\Http\Controllers\Admin\HomeContentController::class, 'updateNews'])->name('news.update');
+    Route::patch('news/{news}/toggle', [\App\Http\Controllers\Admin\HomeContentController::class, 'toggleNews'])->name('news.toggle');
+    Route::delete('news/{news}', [\App\Http\Controllers\Admin\HomeContentController::class, 'destroyNews'])->name('news.destroy');
+});
