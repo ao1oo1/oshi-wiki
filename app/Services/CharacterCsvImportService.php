@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Character;
 use App\Models\Tag;
 use App\Models\Work;
+use App\Support\CharacterCsvUpdateOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -18,92 +19,77 @@ class CharacterCsvImportService
 
     private const ALLOWED_STATUSES = ['draft', 'published', 'private'];
 
+    /** characters テーブルの列（取り込み1回につき1度だけ取得する） */
+    private ?array $characterColumns = null;
+
+    /** 通常の項目（タグ・作品の紐づけ以外）として取り込める列 */
+    private const IMPORTABLE_COLUMNS = [
+        'name_kana', 'real_name', 'aliases', 'name_english', 'voice_actors', 'gender', 'age', 'birthday', 'height', 'weight',
+        'blood_type', 'birthplace', 'species', 'affiliation', 'school_grade_class', 'occupation_position',
+        'family_structure', 'appearance', 'personality', 'first_person', 'second_person', 'basic_tone',
+        'catchphrases', 'distinctive_speech', 'tone_by_relationship', 'short_quote_examples', 'abilities',
+        'background', 'story_activities', 'source_title', 'source_url', 'source_type', 'source_reliability',
+        'source_checked_at', 'spoiler_level', 'seo_title', 'seo_description', 'seo_keywords',
+    ];
+
+    /**
+     * @param  int       $offset  何行目（データ行・0始まり）から処理するか
+     * @param  int|null  $limit   何行処理するか（null＝最後まで）
+     */
     public function import(
         string $path,
         ?int $defaultWorkId,
-        string $defaultStatus = 'draft'
+        string $defaultStatus = 'draft',
+        ?CharacterCsvUpdateOptions $options = null,
+        int $offset = 0,
+        ?int $limit = null
     ): array {
-        $content = file_get_contents($path);
+        $options ??= CharacterCsvUpdateOptions::legacyDefaults();
 
-        if ($content === false) {
-            return $this->emptyResult([
-                'CSVファイルを読み込めませんでした。',
-            ]);
+        [$handle, $header, $error] = $this->open($path);
+        if ($error !== null) {
+            return $this->emptyResult([$error]);
         }
 
-        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
-        $content = mb_convert_encoding(
-            $content,
-            'UTF-8',
-            'UTF-8,SJIS-win,CP932'
-        );
-
-        $handle = fopen('php://temp', 'r+b');
-        fwrite($handle, $content);
-        rewind($handle);
-
-        $header = fgetcsv($handle, null, ',', '"', '');
-
-        if (! is_array($header)) {
-            fclose($handle);
-
-            return $this->emptyResult([
-                'CSVのヘッダー行を読み込めませんでした。',
-            ]);
-        }
-
-        $header = array_map(
-            fn ($value) => $this->normalizeHeader((string) $value),
-            $header
-        );
+        $hasId = in_array('character_id', $header, true) || in_array('id', $header, true);
+        $hasName = in_array('name', $header, true) || in_array('character_name', $header, true);
+        $hasWork = in_array('work_id', $header, true) || in_array('primary_work_id', $header, true);
+        $legacy = $options->mode === CharacterCsvUpdateOptions::MODE_ALL
+            && $options->blankMode === CharacterCsvUpdateOptions::BLANK_CLEAR;
 
         $missingHeaders = [];
-
-        if (
-            ! in_array('work_id', $header, true)
-            && ! in_array('primary_work_id', $header, true)
-        ) {
-            $missingHeaders[] = 'work_id または primary_work_id';
+        if ($legacy || ! $hasId) {
+            // 新規登録を含む取り込みでは、作品と名前の列が必要
+            if (! $hasWork && ! $defaultWorkId) {
+                $missingHeaders[] = 'work_id または primary_work_id';
+            }
+            if (! $hasName) {
+                $missingHeaders[] = 'name または character_name';
+            }
         }
-
-        if (
-            ! in_array('name', $header, true)
-            && ! in_array('character_name', $header, true)
-        ) {
-            $missingHeaders[] = 'name または character_name';
-        }
-
         if ($missingHeaders !== []) {
             fclose($handle);
 
-            return $this->emptyResult([
-                '必須ヘッダーが不足しています: '
-                    . implode(', ', $missingHeaders),
-            ]);
+            return $this->emptyResult(['必須ヘッダーが不足しています: '.implode(', ', $missingHeaders)]);
         }
 
-        $result = [
-            'imported' => 0,
-            'updated' => 0,
-            'created' => 0,
-            'skipped' => 0,
-            'errors' => [],
-        ];
+        $result = $this->emptyResult([]);
+        $index = -1;          // データ行の番号（0始まり）
+        $lineNumber = 1;      // CSV上の行番号（ヘッダーが1行目）
+        $end = $limit === null ? null : $offset + $limit;
 
-        $lineNumber = 1;
-
-        DB::transaction(function () use (
-            $handle,
-            $header,
-            $defaultWorkId,
-            $defaultStatus,
-            &$result,
-            &$lineNumber
-        ): void {
-            while (
-                ($row = fgetcsv($handle, null, ',', '"', '')) !== false
-            ) {
+        DB::transaction(function () use ($handle, $header, $defaultWorkId, $defaultStatus, $options, $legacy, $offset, $end, &$result, &$index, &$lineNumber): void {
+            while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
                 $lineNumber++;
+                $index++;
+
+                if ($index < $offset) {
+                    continue;
+                }
+                if ($end !== null && $index >= $end) {
+                    break;
+                }
+                $result['processed']++;
 
                 if ($this->isEmptyRow($row)) {
                     $result['skipped']++;
@@ -111,106 +97,23 @@ class CharacterCsvImportService
                 }
 
                 $row = array_pad($row, count($header), '');
-                $data = array_combine(
-                    $header,
-                    array_slice($row, 0, count($header))
-                );
-
+                $data = array_combine($header, array_slice($row, 0, count($header)));
                 if (! is_array($data)) {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: CSV行の読み込みに失敗しました。";
+                    $result['errors'][] = "{$lineNumber}行目: CSV行の読み込みに失敗しました。";
                     continue;
                 }
-
-                $characterId = $this->intOrNull(
-                    $data['character_id'] ?? ($data['id'] ?? null)
-                );
-
-                $csvPrimaryWorkId = $this->intOrNull(
-                    $data['primary_work_id']
-                        ?? ($data['work_id'] ?? null)
-                );
-                $workId = $csvPrimaryWorkId ?: $defaultWorkId;
-
-                if (! $workId) {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: work_id または primary_work_id は必須です。";
-                    continue;
-                }
-
-                $linkedWorkIds = $this->parseWorkIds(
-                    $data['work_ids'] ?? '',
-                    $workId
-                );
-
-                $existingWorkIds = Work::query()
-                    ->whereIn('id', $linkedWorkIds)
-                    ->pluck('id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all();
-
-                $missingWorkIds = array_values(
-                    array_diff($linkedWorkIds, $existingWorkIds)
-                );
-
-                if ($missingWorkIds !== []) {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: 存在しない作品IDがあります: "
-                        . implode(',', $missingWorkIds);
-                    continue;
-                }
-
-                $name = $this->clean(
-                    $data['name'] ?? ($data['character_name'] ?? '')
-                );
-
-                if ($name === '') {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: name は必須です。";
-                    continue;
-                }
-
-                $status = $this->clean($data['status'] ?? '')
-                    ?: $defaultStatus;
-
-                if (! in_array($status, self::ALLOWED_STATUSES, true)) {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: status は draft / published / private のいずれかを指定してください。";
-                    continue;
-                }
+                $data = $this->applyLegacyAliases($data);
 
                 try {
-                    $payload = $this->payload(
-                        $data,
-                        $workId,
-                        $name,
-                        $status
-                    );
+                    // 1行ごとにセーブポイント：途中で失敗した行は、その行の変更をすべて取り消す
+                    $rowResult = $result;
+                    DB::transaction(function () use ($data, $defaultWorkId, $defaultStatus, $options, $legacy, &$rowResult): void {
+                        $this->importRow($data, $defaultWorkId, $defaultStatus, $options, $legacy, $rowResult);
+                    });
+                    $result = $rowResult;
                 } catch (\InvalidArgumentException $exception) {
-                    $result['errors'][] =
-                        "{$lineNumber}行目: {$exception->getMessage()}";
-                    continue;
+                    $result['errors'][] = "{$lineNumber}行目: {$exception->getMessage()}";
                 }
-
-                $character = $characterId
-                    ? Character::query()->whereKey($characterId)->first()
-                    : null;
-
-                if ($character) {
-                    $character->update($payload);
-                    $result['updated']++;
-                } else {
-                    $character = Character::query()->create($payload);
-                    $result['created']++;
-                }
-
-                $this->syncTags($character, $data);
-                $this->workLinkService->sync(
-                    $character,
-                    $linkedWorkIds,
-                    $workId
-                );
-                $result['imported']++;
             }
         });
 
@@ -219,89 +122,190 @@ class CharacterCsvImportService
         return $result;
     }
 
-    private function payload(
-        array $data,
-        int $workId,
-        string $name,
-        string $status
-    ): array {
-        $data = $this->applyLegacyAliases($data);
+    /** データ行の数（空行も含む）。進み具合の表示に使う */
+    public function countRows(string $path): int
+    {
+        [$handle, , $error] = $this->open($path);
+        if ($error !== null) {
+            return 0;
+        }
+        $count = 0;
+        while (fgetcsv($handle, null, ',', '"', '') !== false) {
+            $count++;
+        }
+        fclose($handle);
 
-        $payload = [
-            'work_id' => $workId,
-            'name' => $name,
-            'status' => $status,
-        ];
+        return $count;
+    }
 
-        $columns = [
-            'name_kana',
-            'real_name',
-            'aliases',
-            'name_english',
-            'gender',
-            'age',
-            'birthday',
-            'height',
-            'weight',
-            'blood_type',
-            'birthplace',
-            'species',
-            'affiliation',
-            'school_grade_class',
-            'occupation_position',
-            'family_structure',
-            'appearance',
-            'personality',
-            'first_person',
-            'second_person',
-            'basic_tone',
-            'catchphrases',
-            'distinctive_speech',
-            'tone_by_relationship',
-            'short_quote_examples',
-            'abilities',
-            'background',
-            'story_activities',
-            'source_title',
-            'source_url',
-            'source_type',
-            'source_reliability',
-            'source_checked_at',
-            'spoiler_level',
-        ];
+    /**
+     * 1行分を登録・更新する。行のエラーは InvalidArgumentException で知らせる
+     */
+    private function importRow(array $data, ?int $defaultWorkId, string $defaultStatus, CharacterCsvUpdateOptions $options, bool $legacy, array &$result): void
+    {
+        $characterId = $this->intOrNull($data['character_id'] ?? ($data['id'] ?? null));
+        $character = $characterId ? Character::query()->whereKey($characterId)->first() : null;
 
-        foreach ($columns as $column) {
-            if (
-                ! Schema::hasColumn('characters', $column)
-                || ! array_key_exists($column, $data)
-            ) {
-                continue;
+        $name = $this->clean($data['name'] ?? ($data['character_name'] ?? ''));
+        $csvWorkId = $this->intOrNull($data['primary_work_id'] ?? ($data['work_id'] ?? null));
+        $hasWorkInfo = $csvWorkId !== null || $defaultWorkId !== null || $this->clean($data['work_ids'] ?? '') !== '';
+
+        // ---------- 新規登録 ----------
+        if (! $character) {
+            if (! $options->shouldCreate()) {
+                $result['ignored']++;
+
+                return;
+            }
+            $workId = $csvWorkId ?: $defaultWorkId;
+            if (! $workId) {
+                throw new \InvalidArgumentException('work_id または primary_work_id は必須です。');
+            }
+            if ($name === '') {
+                throw new \InvalidArgumentException('name は必須です。');
+            }
+            $linkedWorkIds = $this->validatedWorkIds($data, $workId);
+
+            $payload = ['work_id' => $workId, 'name' => $name, 'status' => $this->status($data, $defaultStatus)];
+            foreach ($this->presentColumns($data) as $column) {
+                $payload[$column] = $this->normalizeColumn($column, $this->nullableText($data[$column]));
             }
 
-            $value = $this->nullableText($data[$column]);
+            $character = Character::query()->create($payload);
+            $this->workLinkService->sync($character, $linkedWorkIds, $workId);
+            $this->applyTags($character, $data, $options->tagMode === CharacterCsvUpdateOptions::TAGS_DETACH ? CharacterCsvUpdateOptions::TAGS_REPLACE : $options->tagMode);
+            $result['created']++;
+            $result['imported']++;
 
-            $payload[$column] = match ($column) {
-                'source_type' => $this->normalizeEnum(
-                    $value,
-                    Character::SOURCE_TYPES,
-                    'source_type'
-                ),
-                'source_reliability' => $this->normalizeEnum(
-                    $value,
-                    Character::SOURCE_RELIABILITIES,
-                    'source_reliability'
-                ),
-                'spoiler_level' => $this->normalizeEnum(
-                    $value,
-                    Character::SPOILER_LEVELS,
-                    'spoiler_level'
-                ),
-                'source_checked_at' => $this->normalizeDate($value),
-                default => $value,
-            };
+            return;
         }
 
-        return $payload;
+        // ---------- 既存キャラクターの更新 ----------
+        if (! $options->shouldUpdate()) {
+            $result['ignored']++;
+
+            return;
+        }
+
+        $payload = [];
+
+        if ($options->updates('name') && (array_key_exists('name', $data) || array_key_exists('character_name', $data))) {
+            if ($name !== '') {
+                $payload['name'] = $name;
+            } elseif ($legacy) {
+                throw new \InvalidArgumentException('name は必須です。');
+            }
+        }
+
+        if ($options->updates('status') && array_key_exists('status', $data)) {
+            $raw = $this->clean($data['status']);
+            if ($raw !== '') {
+                $payload['status'] = $this->status($data, $defaultStatus);
+            } elseif ($options->clearsBlanks()) {
+                $payload['status'] = $defaultStatus; // 空欄は既定の状態に（従来どおり）
+            }
+        }
+
+        foreach ($this->presentColumns($data) as $column) {
+            if (! $options->updates($column)) {
+                continue;
+            }
+            $value = $this->nullableText($data[$column]);
+            if ($value === null && ! $options->clearsBlanks()) {
+                continue; // 空欄は今の値のまま
+            }
+            $payload[$column] = $this->normalizeColumn($column, $value);
+        }
+
+        $syncWorks = null;
+        if ($options->updates(CharacterCsvUpdateOptions::FIELD_WORKS) && $hasWorkInfo) {
+            $workId = $csvWorkId ?: ($defaultWorkId ?: (int) $character->work_id);
+            $syncWorks = [$this->validatedWorkIds($data, $workId), $workId];
+            $payload['work_id'] = $workId;
+        } elseif ($legacy && ! $hasWorkInfo) {
+            throw new \InvalidArgumentException('work_id または primary_work_id は必須です。');
+        }
+
+        if ($payload !== []) {
+            $character->update($payload);
+        }
+        if ($syncWorks !== null) {
+            $this->workLinkService->sync($character, $syncWorks[0], $syncWorks[1]);
+        }
+        if ($options->updates(CharacterCsvUpdateOptions::FIELD_TAGS)) {
+            $this->applyTags($character, $data, $options->tagMode);
+        }
+
+        $result['updated']++;
+        $result['imported']++;
+    }
+
+    /** @return array{0: resource|null, 1: array, 2: string|null} */
+    private function open(string $path): array
+    {
+        $content = @file_get_contents($path);
+        if ($content === false) {
+            return [null, [], 'CSVファイルを読み込めませんでした。'];
+        }
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
+        $content = mb_convert_encoding($content, 'UTF-8', 'UTF-8,SJIS-win,CP932');
+
+        $handle = fopen('php://temp', 'r+b');
+        fwrite($handle, $content);
+        rewind($handle);
+
+        $header = fgetcsv($handle, null, ',', '"', '');
+        if (! is_array($header)) {
+            fclose($handle);
+
+            return [null, [], 'CSVのヘッダー行を読み込めませんでした。'];
+        }
+
+        return [$handle, array_map(fn ($v) => $this->normalizeHeader((string) $v), $header), null];
+    }
+
+    /** CSVにあり、かつテーブルにある通常の列 */
+    private function presentColumns(array $data): array
+    {
+        $this->characterColumns ??= Schema::getColumnListing('characters');
+
+        return array_values(array_filter(
+            self::IMPORTABLE_COLUMNS,
+            fn (string $column) => array_key_exists($column, $data) && in_array($column, $this->characterColumns, true)
+        ));
+    }
+
+    private function status(array $data, string $defaultStatus): string
+    {
+        $status = $this->clean($data['status'] ?? '') ?: $defaultStatus;
+        if (! in_array($status, self::ALLOWED_STATUSES, true)) {
+            throw new \InvalidArgumentException('status は draft / published / private のいずれかを指定してください。');
+        }
+
+        return $status;
+    }
+
+    private function validatedWorkIds(array $data, int $workId): array
+    {
+        $linkedWorkIds = $this->parseWorkIds($data['work_ids'] ?? '', $workId);
+        $existing = Work::query()->whereIn('id', $linkedWorkIds)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $missing = array_values(array_diff($linkedWorkIds, $existing));
+        if ($missing !== []) {
+            throw new \InvalidArgumentException('存在しない作品IDがあります: '.implode(',', $missing));
+        }
+
+        return $linkedWorkIds;
+    }
+
+    private function normalizeColumn(string $column, ?string $value): ?string
+    {
+        return match ($column) {
+            'source_type' => $this->normalizeEnum($value, Character::SOURCE_TYPES, 'source_type'),
+            'source_reliability' => $this->normalizeEnum($value, Character::SOURCE_RELIABILITIES, 'source_reliability'),
+            'spoiler_level' => $this->normalizeEnum($value, Character::SPOILER_LEVELS, 'spoiler_level'),
+            'source_checked_at' => $this->normalizeDate($value),
+            default => $value,
+        };
     }
 
     private function parseWorkIds(mixed $value, int $primaryWorkId): array
@@ -323,48 +327,33 @@ class CharacterCsvImportService
         return $ids;
     }
 
-    private function syncTags(Character $character, array $data): void
+    /**
+     * タグ：replace＝置き換え（補足は残る）／append＝追加／detach＝外す。タグ列が無ければ何もしない
+     */
+    private function applyTags(Character $character, array $data, string $mode): void
     {
-        if (
-            ! array_key_exists('tag_ids', $data)
-            && ! array_key_exists('tag_names', $data)
-        ) {
+        if (! array_key_exists('tag_ids', $data) && ! array_key_exists('tag_names', $data)) {
             return;
         }
 
-        $tagIds = collect(
-            preg_split(
-                '/[,、\s]+/u',
-                $this->clean($data['tag_ids'] ?? '')
-            ) ?: []
-        )
+        $tagIds = collect(preg_split('/[,、\s]+/u', $this->clean($data['tag_ids'] ?? '')) ?: [])
             ->filter(fn (string $value) => ctype_digit($value))
             ->map(fn (string $value) => (int) $value);
-
-        $tagNames = collect(
-            preg_split(
-                '/[,、\n]+/u',
-                $this->clean($data['tag_names'] ?? '')
-            ) ?: []
-        )
+        $tagNames = collect(preg_split('/[,、\n]+/u', $this->clean($data['tag_names'] ?? '')) ?: [])
             ->map(fn (string $value) => trim($value))
             ->filter();
 
-        $resolvedIds = Tag::query()
-            ->whereIn('id', $tagIds->all())
-            ->pluck('id');
-
+        $resolvedIds = Tag::query()->whereIn('id', $tagIds->all())->pluck('id');
         if ($tagNames->isNotEmpty()) {
-            $resolvedIds = $resolvedIds->merge(
-                Tag::query()
-                    ->whereIn('name', $tagNames->all())
-                    ->pluck('id')
-            );
+            $resolvedIds = $resolvedIds->merge(Tag::query()->whereIn('name', $tagNames->all())->pluck('id'));
         }
+        $ids = $resolvedIds->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $character->tags()->sync(
-            $resolvedIds->unique()->values()->all()
-        );
+        match ($mode) {
+            CharacterCsvUpdateOptions::TAGS_APPEND => $character->tags()->syncWithoutDetaching($ids),
+            CharacterCsvUpdateOptions::TAGS_DETACH => $character->tags()->detach($ids),
+            default => $character->tags()->sync($ids),
+        };
     }
 
     private function applyLegacyAliases(array $data): array
@@ -373,6 +362,8 @@ class CharacterCsvImportService
             'grade_class' => 'school_grade_class',
             'tone' => 'basic_tone',
             'tone_examples' => 'short_quote_examples',
+            'cv' => 'voice_actors',
+            'voice_actor' => 'voice_actors',
         ];
 
         foreach ($aliases as $old => $new) {
@@ -482,6 +473,8 @@ class CharacterCsvImportService
             'updated' => 0,
             'created' => 0,
             'skipped' => 0,
+            'ignored' => 0,
+            'processed' => 0,
             'errors' => $errors,
         ];
     }

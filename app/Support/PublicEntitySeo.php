@@ -13,6 +13,7 @@ class PublicEntitySeo
         '本名' => 'real_name',
         '別名・愛称' => 'aliases',
         '英語表記' => 'name_english',
+        'CV' => 'voice_actors',
         '性別' => 'gender',
         '年齢' => 'age',
         '誕生日' => 'birthday',
@@ -146,6 +147,7 @@ class PublicEntitySeo
 
         $keywords = self::keywords(
             collect([
+                $character->seo_keywords,
                 $character->name,
                 $character->name_kana,
                 $character->real_name,
@@ -263,6 +265,7 @@ class PublicEntitySeo
 
         $keywords = self::keywords(
             collect([
+                $work->seo_keywords,
                 $work->title,
                 $work->title_kana,
                 $work->search_keywords,

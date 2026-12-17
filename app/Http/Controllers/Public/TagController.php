@@ -20,11 +20,14 @@ class TagController extends Controller
                     $query->where('status', 'published');
                 },
             ])
-            ->orderBy('name')
+            ->orderedForDisplay()
             ->get();
 
         return view('public.tags.index', [
             'tags' => $tags,
+            'tagGroups' => $tags
+                ->reject(fn (Tag $tag) => $tag->type === \App\Support\TagTaxonomy::TYPE_META)
+                ->groupBy(fn (Tag $tag) => \App\Support\TagTaxonomy::isType($tag->type) ? $tag->type : \App\Support\TagTaxonomy::TYPE_OTHER),
         ]);
     }
 }

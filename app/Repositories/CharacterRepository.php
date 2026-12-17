@@ -29,6 +29,7 @@ class CharacterRepository
                         ->orWhere('real_name', 'like', '%' . $keyword . '%')
                         ->orWhere('aliases', 'like', '%' . $keyword . '%')
                         ->orWhere('name_english', 'like', '%' . $keyword . '%')
+                        ->orWhere('voice_actors', 'like', '%' . $keyword . '%')
                         ->orWhere('gender', 'like', '%' . $keyword . '%')
                         ->orWhere('age', 'like', '%' . $keyword . '%')
                         ->orWhere('birthday', 'like', '%' . $keyword . '%')
@@ -103,8 +104,22 @@ class CharacterRepository
         ]);
     }
 
-    public function syncTags(Character $character, array $tagIds): void
+    /**
+     * @param array<int|string, string|null>|null $notes  タグID => 補足。null のときは補足を変更しない（CSV取り込みなど）
+     */
+    public function syncTags(Character $character, array $tagIds, ?array $notes = null): void
     {
-        $character->tags()->sync($tagIds);
+        if ($notes === null) {
+            $character->tags()->sync($tagIds);
+
+            return;
+        }
+
+        $payload = [];
+        foreach (array_unique(array_map('intval', $tagIds)) as $tagId) {
+            $note = trim((string) ($notes[$tagId] ?? ''));
+            $payload[$tagId] = ['note' => $note === '' ? null : mb_substr($note, 0, 255)];
+        }
+        $character->tags()->sync($payload);
     }
 }

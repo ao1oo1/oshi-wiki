@@ -65,13 +65,7 @@ class TagController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $tagTypes = \App\Models\Tag::query()
-            ->select('type')
-            ->whereNotNull('type')
-            ->where('type', '!=', '')
-            ->distinct()
-            ->orderBy('type')
-            ->pluck('type');
+        $tagTypes = collect(\App\Support\TagTaxonomy::typeKeys());
 
 
         $currentUser = auth()->user();

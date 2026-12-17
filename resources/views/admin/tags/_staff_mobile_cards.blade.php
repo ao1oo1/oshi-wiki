@@ -77,7 +77,7 @@
                         種類
                     </div>
                     <div class="staff-tag-mobile-card-value">
-                        {{ $tag->type ?: '—' }}
+                        {{ $tag->classification_label }}
                     </div>
                 </div>
 

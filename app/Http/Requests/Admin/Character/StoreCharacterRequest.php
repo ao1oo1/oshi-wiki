@@ -24,7 +24,11 @@ class StoreCharacterRequest extends FormRequest
             'real_name' => ['nullable', 'string', 'max:255'],
             'aliases' => ['nullable', 'string'],
             'name_english' => ['nullable', 'string', 'max:255'],
+            'voice_actors' => ['nullable', 'string', 'max:2000'],
             'search_keywords' => ['nullable', 'string', 'max:5000'],
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string', 'max:320'],
+            'seo_keywords' => ['nullable', 'string', 'max:2000'],
             'gender' => ['nullable', 'string', 'max:100'],
             'age' => ['nullable', 'string', 'max:255'],
             'birthday' => ['nullable', 'string', 'max:255'],
@@ -64,6 +68,8 @@ class StoreCharacterRequest extends FormRequest
             'status' => ['nullable', 'in:draft,published,private'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'tag_notes' => ['nullable', 'array'],
+            'tag_notes.*' => ['nullable', 'string', 'max:255'],
             'return_to_work_id' => ['nullable', 'exists:works,id'],
         ];
     }
@@ -78,6 +84,7 @@ class StoreCharacterRequest extends FormRequest
             'real_name' => '本名',
             'aliases' => '別名・愛称',
             'name_english' => '英語表記',
+            'voice_actors' => 'CV（声優）',
             'gender' => '性別',
             'age' => '年齢',
             'birthday' => '生年月日・誕生日',
@@ -113,6 +120,10 @@ class StoreCharacterRequest extends FormRequest
             'tone_examples' => '口調の例',
             'status' => '状態',
             'tag_ids' => 'タグ',
+            'tag_notes.*' => 'タグの補足',
+            'seo_title' => 'SEOタイトル',
+            'seo_description' => 'SEO説明文',
+            'seo_keywords' => 'SEOキーワード',
         ];
     }
 }

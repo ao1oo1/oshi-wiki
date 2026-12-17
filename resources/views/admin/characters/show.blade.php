@@ -70,6 +70,7 @@
                         '本名' => $character->real_name,
                         '別名・愛称' => $character->aliases,
                         '英語表記' => $character->name_english,
+                        'CV（声優）' => $character->voice_actors,
                         '性別' => $character->gender,
                         '年齢' => $character->age,
                         '生年月日・誕生日' => $character->birthday,

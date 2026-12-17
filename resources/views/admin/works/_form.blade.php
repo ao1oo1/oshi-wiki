@@ -215,24 +215,20 @@
                     </p>
                 </div>
 
+                @include('admin.partials.seo-fields', ['seoModel' => $work ?? null, 'seoKind' => 'work'])
             </div>
             <div class="md:col-span-2">
                 <p class="oshi-label">作品タグ</p>
                 <div class="work-tag-options rounded-xl border border-gray-200 bg-white p-4">
-                    @forelse (($tags ?? collect()) as $tag)
-                        <label class="work-tag-option">
-                            <input
-                                type="checkbox"
-                                name="tag_ids[]"
-                                value="{{ $tag->id }}"
-                                class="work-tag-checkbox"
-                                @checked(in_array($tag->id, old('tag_ids', isset($work) ? $work->tags->pluck('id')->toArray() : [])))
-                            >
-                            <span>{{ $tag->name }}</span>
-                        </label>
-                    @empty
+                    @if (($tags ?? collect())->isNotEmpty())
+                        @include('admin.partials.tag-picker', [
+                            'tags' => $tags,
+                            'current' => isset($work) ? $work->tags : collect(),
+                            'notePlaceholder' => '補足（例：学園編以降が該当）',
+                        ])
+                    @else
                         <p class="oshi-muted">登録済みのタグがありません。</p>
-                    @endforelse
+                    @endif
                 </div>
             </div>
             @if (auth()->user()?->isSuperAdmin())

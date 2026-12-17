@@ -350,6 +350,12 @@ Route::middleware(['auth', 'admin.user', 'password.changed'])->prefix('admin')->
     Route::get('characters/import/csv/sample', [\App\Http\Controllers\Admin\CharacterCsvImportController::class, 'sample'])
         ->name('characters.csv-import.sample');
 
+    Route::post('characters/import/csv/prepare', [\App\Http\Controllers\Admin\CharacterCsvImportController::class, 'prepare'])
+        ->name('characters.csv-import.prepare');
+
+    Route::post('characters/import/csv/process', [\App\Http\Controllers\Admin\CharacterCsvImportController::class, 'process'])
+        ->name('characters.csv-import.process');
+
     
     Route::post('characters/bulk-action', \App\Http\Controllers\Admin\CharacterBulkActionController::class)
         ->name('characters.bulk-action');
@@ -584,3 +590,29 @@ Route::get(
         \App\Http\Middleware\ScopedMaintenanceMode::class,
     ])
     ->name('public.sitemap');
+
+// トップページ管理（人気作品・ピックアップ・NEWS）※最高管理者のみ（コントローラ側で判定）
+Route::middleware(['auth', 'admin.user', 'password.changed'])->prefix('admin/home')->name('admin.home.')->group(function (): void {
+    Route::get('/', [\App\Http\Controllers\Admin\HomeContentController::class, 'index'])->name('index');
+
+    Route::post('works', [\App\Http\Controllers\Admin\HomeContentController::class, 'storeWork'])->name('works.store');
+    Route::patch('works/{featured}/move', [\App\Http\Controllers\Admin\HomeContentController::class, 'moveWork'])->name('works.move');
+    Route::patch('works/{featured}/toggle', [\App\Http\Controllers\Admin\HomeContentController::class, 'toggleWork'])->name('works.toggle');
+    Route::delete('works/{featured}', [\App\Http\Controllers\Admin\HomeContentController::class, 'destroyWork'])->name('works.destroy');
+
+    Route::post('news', [\App\Http\Controllers\Admin\HomeContentController::class, 'storeNews'])->name('news.store');
+    Route::put('news/{news}', [\App\Http\Controllers\Admin\HomeContentController::class, 'updateNews'])->name('news.update');
+    Route::patch('news/{news}/toggle', [\App\Http\Controllers\Admin\HomeContentController::class, 'toggleNews'])->name('news.toggle');
+    Route::delete('news/{news}', [\App\Http\Controllers\Admin\HomeContentController::class, 'destroyNews'])->name('news.destroy');
+
+    // X（旧Twitter）連携
+    Route::put('x/settings', [\App\Http\Controllers\Admin\XIntegrationController::class, 'saveSettings'])->name('x.settings');
+    Route::post('x/connect', [\App\Http\Controllers\Admin\XIntegrationController::class, 'connect'])->name('x.connect');
+    Route::get('x/callback', [\App\Http\Controllers\Admin\XIntegrationController::class, 'callback'])->name('x.callback');
+    Route::delete('x/connection', [\App\Http\Controllers\Admin\XIntegrationController::class, 'disconnect'])->name('x.disconnect');
+    Route::post('x/posts', [\App\Http\Controllers\Admin\XIntegrationController::class, 'post'])->middleware('throttle:10,1')->name('x.post');
+    Route::post('x/tags', [\App\Http\Controllers\Admin\XIntegrationController::class, 'storeTag'])->name('x.tags.store');
+    Route::put('x/tags/{tag}', [\App\Http\Controllers\Admin\XIntegrationController::class, 'updateTag'])->name('x.tags.update');
+    Route::patch('x/tags/{tag}/move', [\App\Http\Controllers\Admin\XIntegrationController::class, 'moveTag'])->name('x.tags.move');
+    Route::delete('x/tags/{tag}', [\App\Http\Controllers\Admin\XIntegrationController::class, 'destroyTag'])->name('x.tags.destroy');
+});

@@ -39,7 +39,7 @@
                         <option value="">すべて</option>
                         @foreach (($tagTypes ?? collect()) as $tagType)
                             <option value="{{ $tagType }}" @selected(($selectedType ?? request('type')) === $tagType)>
-                                {{ $tagType }}
+                                {{ \App\Support\TagTaxonomy::typeLabel($tagType) }}
                             </option>
                         @endforeach
                     </select>
@@ -118,10 +118,10 @@
                                 {{ $tag->name }}
                             </td>
                             <td class="p-4 align-top text-[#4A5568]">
-                                {{ $tag->type ?: '—' }}
+                                {{ $tag->classification_label }}
                             </td>
                             <td class="p-4 align-top text-[#4A5568]">
-                                {{ $tag->description ?: '—' }}
+                                {{ $tag->summary ?: ($tag->description ?: '—') }}
                             </td>
                             <td class="p-4 align-top text-[#4A5568]">
                                 {{ $tag->status ?: '—' }}
@@ -203,15 +203,8 @@
                         >
                     </div>
 
-                    <div>
-                        <label for="type" class="mb-1 block font-medium">種類</label>
-                        <input
-                            id="type"
-                            type="text"
-                            name="type"
-                            value="{{ old('type', 'general') }}"
-                            class="w-full"
-                        >
+                    <div class="md:col-span-2">
+                        @include('admin.tags._classification_fields', ['tag' => null])
                     </div>
 
                     <div>
@@ -227,8 +220,12 @@
                     </div>
 
                     <div class="md:col-span-2">
-                        <label for="description" class="mb-1 block font-medium">説明</label>
+                        <label for="description" class="mb-1 block font-medium">詳しい説明</label>
                         <textarea id="description" name="description" rows="4" class="w-full">{{ old('description') }}</textarea>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        @include('admin.tags._detail_fields', ['tag' => null])
                     </div>
                 </div>
 
@@ -256,7 +253,7 @@
                             <option value="">すべて</option>
                             @foreach (($tagTypes ?? collect()) as $tagType)
                                 <option value="{{ $tagType }}" @selected(($selectedType ?? request('type')) === $tagType)>
-                                    {{ $tagType }}
+                                    {{ \App\Support\TagTaxonomy::typeLabel($tagType) }}
                                 </option>
                             @endforeach
                         </select>
@@ -350,11 +347,12 @@
                                     </td>
 
                                     <td>
-                                        {{ $tag->type ?: 'general' }}
+                                        {{ $tag->classification_label }}
+                                        <div class="oshi-muted" style="font-size:.75rem;">{{ $tag->applies_to_label }}</div>
                                     </td>
 
                                     <td>
-                                        {{ $tag->description ?: '未設定' }}
+                                        {{ $tag->summary ?: ($tag->description ?: '未設定') }}
                                     </td>
 
                                     <td class="admin-index-status-cell">

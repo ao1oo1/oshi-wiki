@@ -109,9 +109,23 @@ class WorkRepository
         return $work;
     }
 
-    public function syncTags(Work $work, array $tagIds): void
+    /**
+     * @param array<int|string, string|null>|null $notes  タグID => 補足。null のときは補足を変更しない（CSV取り込みなど）
+     */
+    public function syncTags(Work $work, array $tagIds, ?array $notes = null): void
     {
-        $work->tags()->sync($tagIds);
+        if ($notes === null) {
+            $work->tags()->sync($tagIds);
+
+            return;
+        }
+
+        $payload = [];
+        foreach (array_unique(array_map('intval', $tagIds)) as $tagId) {
+            $note = trim((string) ($notes[$tagId] ?? ''));
+            $payload[$tagId] = ['note' => $note === '' ? null : mb_substr($note, 0, 255)];
+        }
+        $work->tags()->sync($payload);
     }
 
     public function syncCanonEvents(Work $work, array $events): void

@@ -92,9 +92,20 @@
                 </p>
             @endif
 
-            @if ($work->tags->count())
+            @if (filled($work->description))
+                <div class="public-work-summary">
+                    <h2 class="public-work-summary__label">作品概要</h2>
+                    <p class="public-work-summary__body">{{ $work->description }}</p>
+                </div>
+            @endif
+
+            @php
+                // 同じ名前のタグが重複して登録されている場合は1つだけ表示
+                $workTags = $work->tags->unique(fn ($tag) => mb_strtolower(trim($tag->name)))->values();
+            @endphp
+            @if ($workTags->count())
                 <div class="mb-5 flex flex-wrap gap-2">
-                    @foreach ($work->tags as $tag)
+                    @foreach ($workTags as $tag)
                         <span
                             class="oshi-chip"
                             style="background:#FED7E2;color:#2D3748;"
@@ -104,9 +115,15 @@
                     @endforeach
                 </div>
             @endif
-
-
         </section>
+
+        <style>
+            .public-work-summary { margin: 4px 0 20px; padding: 14px 18px; border-left: 4px solid #FED7E2; border-radius: 0 14px 14px 0; background: #FFF9FB; }
+            .public-work-summary__label { margin: 0 0 4px; font-size: .8rem; font-weight: 700; letter-spacing: .08em; color: #D95F82; }
+            .public-work-summary__body { margin: 0; line-height: 1.9; color: #2D3748; white-space: pre-line; overflow-wrap: anywhere; }
+            .public-work-character-card__more { background: #EDF2F7 !important; color: #4A5568 !important; text-decoration: none; }
+            .public-work-character-card__more:hover { background: #E2E8F0 !important; }
+        </style>
 
         @if ($work->parentWork)
             <section class="oshi-card">
@@ -296,13 +313,26 @@
 
                             </div>
 
-                            @if ($character->tags->count())
+                            @php
+                                // 一覧では最大5つまで表示（すべてのタグはキャラクター詳細で表示）
+                                $cardTagLimit = 5;
+                                $cardTags = $character->tags->unique(fn ($tag) => mb_strtolower(trim($tag->name)))->values();
+                                $hiddenTagCount = max(0, $cardTags->count() - $cardTagLimit);
+                            @endphp
+                            @if ($cardTags->count())
                                 <div class="mb-3 flex flex-wrap gap-2">
-                                    @foreach ($character->tags as $tag)
+                                    @foreach ($cardTags->take($cardTagLimit) as $tag)
                                         <span class="oshi-chip">
                                             {{ $tag->name }}
                                         </span>
                                     @endforeach
+                                    @if ($hiddenTagCount > 0)
+                                        <a href="{{ route('public.characters.show', $character) }}#character-tags"
+                                           class="oshi-chip public-work-character-card__more"
+                                           aria-label="{{ $character->name }}のタグをすべて見る（ほか{{ $hiddenTagCount }}件）">
+                                            他{{ $hiddenTagCount }}件
+                                        </a>
+                                    @endif
                                 </div>
                             @endif
 

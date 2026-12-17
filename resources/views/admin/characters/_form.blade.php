@@ -150,6 +150,16 @@
     </div>
 
     <div class="mt-4">
+        <label for="voice_actors" class="mb-1 block font-bold">CV（声優）</label>
+        <p class="mb-2 text-sm text-[#718096]">リメイク・シーズン・媒体で変わる場合は、分けて書いてください（改行できます）。</p>
+        <textarea id="voice_actors" name="voice_actors" rows="3" maxlength="2000" class="{{ $fieldClass }}"
+                  placeholder="例：アニメ1期は〇〇〇〇。2期より〇〇〇〇。ゲーム版は〇〇〇〇。">{{ old('voice_actors', $currentCharacter?->voice_actors ?? '') }}</textarea>
+        @error('voice_actors')
+            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <div class="mt-4">
         <label for="aliases" class="mb-1 block font-bold">別名・愛称</label>
         <textarea id="aliases" name="aliases" rows="3" class="{{ $fieldClass }}">{{ old('aliases', $currentCharacter?->aliases ?? '') }}</textarea>
         <label for="search_keywords" class="mb-1 block font-bold">
@@ -303,23 +313,22 @@
         <label class="mb-2 block font-bold">タグ</label>
 
         @if (($tags ?? collect())->count())
-            <div class="grid grid-cols-1 gap-2 rounded-2xl border border-[#E2E8F0] p-4 md:grid-cols-3">
-                @foreach ($tags as $tag)
-                    <label class="flex items-center gap-2">
-                        <input
-                            type="checkbox"
-                            name="tag_ids[]"
-                            value="{{ $tag->id }}"
-                            @checked(in_array($tag->id, old('tag_ids', $currentCharacter ? $currentCharacter->tags->pluck('id')->toArray() : [])))
-                        >
-                        <span>{{ $tag->name }}</span>
-                    </label>
-                @endforeach
+            <p class="mb-2 text-sm text-[#718096]">チェックしたタグには、このキャラクターに当てはまる理由などの補足を書けます（任意）。</p>
+            <div class="rounded-2xl border border-[#E2E8F0] p-4">
+                @include('admin.partials.tag-picker', [
+                    'tags' => $tags,
+                    'current' => $currentCharacter ? $currentCharacter->tags : collect(),
+                    'notePlaceholder' => '補足（例：〇〇とは幼稚園から一緒）',
+                ])
             </div>
         @else
             <p class="text-sm text-[#718096]">まだタグが登録されていません。</p>
         @endif
     </div>
+</section>
+
+<section class="{{ $sectionClass }}">
+    @include('admin.partials.seo-fields', ['seoModel' => $currentCharacter, 'seoKind' => 'character'])
 </section>
 
 <button

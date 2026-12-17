@@ -151,7 +151,7 @@
             @endif
 
             @if ($character->tags->count())
-                <div class="mt-5 flex flex-wrap gap-2">
+                <div class="mt-5 flex flex-wrap gap-2" id="character-tags">
                     @foreach ($character->tags as $tag)
                         <span
                             class="oshi-chip"
@@ -200,6 +200,7 @@
                 @foreach ([
                     '本名' => $character->real_name,
                     '別名・愛称' => $character->aliases,
+                    'CV（声優）' => $character->voice_actors,
                     '性別' => $character->gender,
                     '年齢' => $character->age,
                     '生年月日・誕生日' => $character->birthday,

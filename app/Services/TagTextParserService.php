@@ -9,8 +9,22 @@ class TagTextParserService
         '名前' => 'name',
         '名称' => 'name',
 
+        'よみがな' => 'reading',
+        '読み' => 'reading',
+        'ふりがな' => 'reading',
+        '別名' => 'aliases',
+        '表記ゆれ' => 'aliases',
+
         '種類' => 'type',
         'タイプ' => 'type',
+        '分類' => 'type',
+        '小分類' => 'subcategory',
+        '対象' => 'applies_to',
+        '付けられる対象' => 'applies_to',
+        '短い説明' => 'summary',
+        '二次創作のポイント' => 'writing_notes',
+        '書くときのポイント' => 'writing_notes',
+        'ポイント' => 'writing_notes',
 
         '説明' => 'description',
         '概要' => 'description',
@@ -20,13 +34,19 @@ class TagTextParserService
 
     public function parse(string $text): array
     {
-        $text = str_replace(["\r", "\r"], "", trim($text));
+        $text = str_replace(["\r\n", "\r"], "\n", trim($text));
         $text = preg_replace('/[ \t　]+/u', ' ', $text);
 
         $result = [
             'name' => null,
+            'reading' => null,
+            'aliases' => null,
             'type' => null,
+            'subcategory' => null,
+            'applies_to' => null,
+            'summary' => null,
             'description' => null,
+            'writing_notes' => null,
             'status' => null,
         ];
 
@@ -71,7 +91,7 @@ class TagTextParserService
         }
 
         if (empty($result['type'])) {
-            $result['type'] = 'general';
+            $result['type'] = \App\Support\TagTaxonomy::TYPE_OTHER;
         }
 
         if (empty($result['status'])) {
@@ -83,7 +103,7 @@ class TagTextParserService
 
     private function extractHeading(string $text): ?string
     {
-        $lines = array_values(array_filter(array_map('trim', explode("", $text))));
+        $lines = array_values(array_filter(array_map('trim', explode("\n", $text))));
 
         foreach ($lines as $line) {
             if (preg_match('/^[■□●○★☆#]+[ \t　]*(.+)$/u', $line, $matches)) {
@@ -103,7 +123,7 @@ class TagTextParserService
         }
 
         $value = preg_replace('/^[■□●○★☆#\s　]+/u', '', trim($value));
-        $value = preg_replace("/{3,}/", "", $value);
+        $value = preg_replace("/\n{3,}/", "\n\n", $value);
         $value = trim($value);
 
         return $value !== '' ? $value : null;

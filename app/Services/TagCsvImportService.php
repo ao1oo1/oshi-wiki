@@ -58,35 +58,46 @@ class TagCsvImportService
             }
 
             $data = $this->normalizeData($data);
-            $data['status'] = $data['status'] ?: $defaultStatus;
 
             $tagId = $this->intOrNull($data['tag_id'] ?? ($data['id'] ?? null));
 
-            $tagData = [
-                'name' => $data['name'] ?? null,
-                'type' => $data['type'] ?? 'general',
-                'description' => $data['description'] ?? null,
-                'status' => $data['status'] ?? $defaultStatus,
-            ];
+            $existingTag = $tagId
+                ? Tag::query()->whereKey($tagId)->first()
+                : null;
 
-            $validator = Validator::make($tagData, [
-                'name' => ['required', 'string', 'max:255'],
-                'type' => ['nullable', 'string', 'max:255'],
-                'description' => ['nullable', 'string'],
-                'status' => ['required', 'in:draft,published,private'],
-            ], [], ['name' => 'タグ名']);
+            // 列が無い項目は、既存タグの更新なら今の値を残す
+            // 状態：列があればその値（空なら既定値）、列が無ければ既存タグは今の状態のまま
+            $status = array_key_exists('status', $data)
+                ? ($data['status'] ?: $defaultStatus)
+                : ($existingTag?->status ?: $defaultStatus);
+            $tagData = ['name' => $data['name'] ?? null, 'status' => $status];
+            foreach (['reading', 'aliases', 'type', 'subcategory', 'applies_to', 'summary', 'description', 'writing_notes', 'sort_order'] as $column) {
+                if (array_key_exists($column, $data)) {
+                    $tagData[$column] = $data[$column];
+                } elseif ($existingTag) {
+                    $tagData[$column] = $existingTag->{$column};
+                }
+            }
+            $tagData = TagService::prepareImportInput($tagData);
+
+            $validator = Validator::make(
+                $tagData,
+                TagService::importRules($tagData['type']),
+                TagService::importMessages(),
+                ['name' => 'タグ名']
+            );
 
             if ($validator->fails()) {
                 $errors[] = "{$rowNumber}行目：" . implode(' / ', $validator->errors()->all());
                 continue;
             }
 
-            $existingTag = $tagId
-                ? Tag::query()->whereKey($tagId)->first()
-                : null;
-
             if ($existingTag) {
-                $existingTag->update($validator->validated());
+                $values = $validator->validated();
+                if (empty($values['applies_to'])) {
+                    $values['applies_to'] = $existingTag->applies_to ?: \App\Support\TagTaxonomy::defaultAppliesTo($values['type']);
+                }
+                $existingTag->update($values);
                 $updated++;
             } else {
                 $this->tagService->create($validator->validated());

@@ -21,6 +21,9 @@ class Work extends Model
         'title',
         'title_kana',
         'search_keywords',
+        'seo_title',
+        'seo_description',
+        'seo_keywords',
         'slug',
         'genre',
         'original_media',
@@ -111,7 +114,7 @@ class Work extends Model
 
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class)->withTimestamps();
+        return $this->belongsToMany(Tag::class)->withPivot('note')->withTimestamps();
     }
 
     public function characters(): HasMany
