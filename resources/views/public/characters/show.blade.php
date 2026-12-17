@@ -15,19 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $entitySeo['title'] ?? $character->name }} | Oshi-Wiki</title>
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @if (! empty($entitySeo['jsonLd']))
-        <script type="application/ld+json">
-            {!! json_encode(
-                $entitySeo['jsonLd'],
-                JSON_UNESCAPED_UNICODE
-                    | JSON_UNESCAPED_SLASHES
-                    | JSON_HEX_TAG
-                    | JSON_HEX_AMP
-                    | JSON_HEX_APOS
-                    | JSON_HEX_QUOT
-            ) !!}
-        </script>
-    @endif
+    @include('partials.entity-json-ld')
 </head>
 <body>
 
@@ -449,6 +437,7 @@
         ['position' => 'page_bottom']
     )
     <div class="oshi-container mt-8">
+        @include('public.partials.entity-faq')
         @include('public.partials.character-seo-internal-links')
     </div>
 

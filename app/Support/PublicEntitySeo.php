@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Character;
 use App\Models\Work;
+use App\Services\PublicSeoContentBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -88,22 +89,26 @@ class PublicEntitySeo
             self::CHARACTER_FIELDS
         );
 
-        $titleParts = collect([
-            $character->name,
-            self::firstAvailableLabel($facts, [
-                '誕生日',
-                '所属・寮',
-                '学校・学年・クラス',
-                '一人称',
-            ]),
-            'プロフィール',
-            $primaryWork,
-        ])->filter();
+        $builder = app(PublicSeoContentBuilder::class);
 
-        $title = self::truncate(
-            $titleParts->implode('・'),
-            66
-        );
+        // 管理画面・CSVで登録したSEOタイトルを最優先し、
+        // <title>・og:title・構造化データで同じ値を使う。
+        $title = filled($character->seo_title ?? null)
+            ? $builder->characterTitle($character)
+            : self::truncate(
+                collect([
+                    $character->name,
+                    self::firstAvailableLabel($facts, [
+                        '誕生日',
+                        '所属・寮',
+                        '学校・学年・クラス',
+                        '一人称',
+                    ]),
+                    'プロフィール',
+                    $primaryWork,
+                ])->filter()->implode('・'),
+                66
+            );
 
         $summaryFacts = $facts
             ->filter(
@@ -138,12 +143,14 @@ class PublicEntitySeo
                 . '。';
         }
 
-        $description = self::truncate(
-            $summary
-            . '名前、読み方、英語表記、誕生日、所属、寮、学年、'
-            . '一人称、口調、能力、関係性などの登録情報を掲載しています。',
-            160
-        );
+        $description = filled($character->seo_description ?? null)
+            ? $builder->characterDescription($character)
+            : self::truncate(
+                $summary
+                . '名前、読み方、英語表記、誕生日、所属、寮、学年、'
+                . '一人称、口調、能力、関係性などの登録情報を掲載しています。',
+                160
+            );
 
         $keywords = self::keywords(
             collect([
@@ -181,6 +188,10 @@ class PublicEntitySeo
             ),
         ];
 
+        if ($keywords !== '') {
+            $jsonLd['keywords'] = $keywords;
+        }
+
         if (filled($character->birthday)) {
             $jsonLd['birthDate'] = self::plainText(
                 $character->birthday
@@ -199,11 +210,36 @@ class PublicEntitySeo
                 ->all();
         }
 
+        $primaryWorkModel = $character->linkedWorks
+            ->firstWhere('status', 'published')
+            ?? ($character->work?->status === 'published' ? $character->work : null);
+
+        $breadcrumbs = collect([
+            ['name' => 'ホーム', 'url' => route('public.home')],
+        ]);
+
+        if ($primaryWorkModel) {
+            $breadcrumbs->push([
+                'name' => $primaryWorkModel->title,
+                'url' => route('public.works.show', $primaryWorkModel),
+            ]);
+        }
+
+        $breadcrumbs->push([
+            'name' => $character->name,
+            'url' => route('public.characters.show', $character),
+        ]);
+
+        $faqs = self::characterFaqs($character, $facts, $workTitles);
+        $jsonLdExtra = self::extraJsonLd($breadcrumbs, $faqs);
+
         return compact(
             'title',
             'description',
             'keywords',
             'jsonLd',
+            'jsonLdExtra',
+            'faqs',
             'summary'
         );
     }
@@ -219,13 +255,17 @@ class PublicEntitySeo
             ->take(12)
             ->values();
 
-        $title = self::truncate(
-            collect([
-                $work->title,
-                'キャラクター・世界観・用語・設定',
-            ])->filter()->implode('｜'),
-            66
-        );
+        $builder = app(PublicSeoContentBuilder::class);
+
+        $title = filled($work->seo_title ?? null)
+            ? $builder->workTitle($work)
+            : self::truncate(
+                collect([
+                    $work->title,
+                    'キャラクター・世界観・用語・設定',
+                ])->filter()->implode('｜'),
+                66
+            );
 
         $summaryFacts = $facts
             ->filter(
@@ -256,12 +296,14 @@ class PublicEntitySeo
                 . '。';
         }
 
-        $description = self::truncate(
-            $summary
-            . 'キャラクター、人物関係、ストーリー、世界観、'
-            . '学校・寮・組織、用語、英語表記などの登録情報を掲載しています。',
-            160
-        );
+        $description = filled($work->seo_description ?? null)
+            ? $builder->workDescription($work)
+            : self::truncate(
+                $summary
+                . 'キャラクター、人物関係、ストーリー、世界観、'
+                . '学校・寮・組織、用語、英語表記などの登録情報を掲載しています。',
+                160
+            );
 
         $keywords = self::keywords(
             collect([
@@ -314,13 +356,219 @@ class PublicEntitySeo
                 ->all();
         }
 
+        $breadcrumbs = collect([
+            ['name' => 'ホーム', 'url' => route('public.home')],
+            ['name' => $work->title, 'url' => route('public.works.show', $work)],
+        ]);
+
+        $faqs = self::workFaqs($work, $facts, $characterNames);
+        $jsonLdExtra = self::extraJsonLd($breadcrumbs, $faqs);
+
         return compact(
             'title',
             'description',
             'keywords',
             'jsonLd',
+            'jsonLdExtra',
+            'faqs',
             'summary'
         );
+    }
+
+    /**
+     * 「キャラ名 身長」のような検索に、登録済みの事実だけで答える
+     * よくある質問を作る。値が未登録・不明のものは出さない。
+     */
+    public static function characterFaqs(
+        Character $character,
+        ?Collection $facts = null,
+        ?Collection $workTitles = null
+    ): array {
+        $facts ??= self::filledFacts($character, self::CHARACTER_FIELDS);
+        $name = (string) $character->name;
+
+        $questions = [
+            '声優' => ['voice_actors', '%sの声優は誰？', '%sの声優は%sです。'],
+            '身長' => ['height', '%sの身長は？', '%sの身長は%sです。'],
+            '誕生日' => ['birthday', '%sの誕生日はいつ？', '%sの誕生日は%sです。'],
+            '年齢' => ['age', '%sの年齢は？', '%sの年齢は%sです。'],
+            'クラス' => ['school_grade_class', '%sの学年・クラスは？', '%sの学年・クラスは%sです。'],
+            '部活' => ['affiliation', '%sの部活は？', '%sの所属は%sです。'],
+            '所属' => ['affiliation', '%sの所属は？', '%sの所属は%sです。'],
+            '職業' => ['occupation_position', '%sの職業・役職は？', '%sの職業・役職は%sです。'],
+            '一人称' => ['first_person', '%sの一人称は？', '%sの一人称は「%s」です。'],
+            '二人称' => ['second_person', '%sは相手をどう呼ぶ？', '%sの二人称は「%s」です。'],
+            '血液型' => ['blood_type', '%sの血液型は？', '%sの血液型は%sです。'],
+            '出身' => ['birthplace', '%sの出身地は？', '%sの出身地は%sです。'],
+        ];
+
+        $wanted = self::keywordFacets($character->seo_keywords ?? null, $name);
+        $order = collect(array_keys($questions))
+            ->sortBy(fn ($facet) => $wanted->search($facet) === false ? 100 : $wanted->search($facet))
+            ->values();
+
+        $faqs = [];
+        $usedAffiliation = false;
+
+        foreach ($order as $facet) {
+            [$attribute, $question, $answer] = $questions[$facet];
+            $value = self::factValue(data_get($character, $attribute));
+
+            if ($value === null) {
+                continue;
+            }
+
+            if ($facet === '部活') {
+                if (! preg_match('/部(?!隊|門|屋|署|族)/u', $value)) {
+                    continue;
+                }
+            }
+
+            if (in_array($facet, ['部活', '所属'], true)) {
+                if ($usedAffiliation) {
+                    continue;
+                }
+                $usedAffiliation = true;
+            }
+
+            $faqs[] = [
+                'facet' => $facet,
+                'question' => sprintf($question, $name),
+                'answer' => sprintf($answer, $name, Str::limit($value, 120, '…')),
+            ];
+        }
+
+        return array_slice($faqs, 0, 8);
+    }
+
+    public static function workFaqs(
+        Work $work,
+        ?Collection $facts = null,
+        ?Collection $characterNames = null
+    ): array {
+        $characterNames ??= $work->linkedCharacters
+            ->where('status', 'published')
+            ->pluck('name')
+            ->filter()
+            ->unique()
+            ->take(12)
+            ->values();
+
+        $faqs = [];
+        $title = (string) $work->title;
+
+        if ($characterNames->isNotEmpty()) {
+            $faqs[] = [
+                'facet' => '登場人物',
+                'question' => "{$title}の主な登場人物は？",
+                'answer' => "{$title}の主な登場人物は、"
+                    . $characterNames->take(8)->implode('、')
+                    . 'などです。',
+            ];
+        }
+
+        foreach ([
+            'ジャンル' => ['genre', '%sはどんなジャンルの作品？', '%sのジャンルは%sです。'],
+            '媒体' => ['original_media', '%sの原作媒体は？', '%sの原作媒体は%sです。'],
+            '舞台' => ['school_location', '%sの舞台はどこ？', '%sの舞台は%sです。'],
+        ] as $facet => [$attribute, $question, $answer]) {
+            $value = self::factValue(data_get($work, $attribute));
+
+            if ($value !== null) {
+                $faqs[] = [
+                    'facet' => $facet,
+                    'question' => sprintf($question, $title),
+                    'answer' => sprintf($answer, $title, Str::limit($value, 120, '…')),
+                ];
+            }
+        }
+
+        return $faqs;
+    }
+
+    private static function extraJsonLd(Collection $breadcrumbs, array $faqs): array
+    {
+        $extra = [[
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $breadcrumbs
+                ->values()
+                ->map(fn (array $crumb, int $index) => [
+                    '@type' => 'ListItem',
+                    'position' => $index + 1,
+                    'name' => $crumb['name'],
+                    'item' => $crumb['url'],
+                ])
+                ->all(),
+        ]];
+
+        if ($faqs !== []) {
+            $extra[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => collect($faqs)
+                    ->map(fn (array $faq) => [
+                        '@type' => 'Question',
+                        'name' => $faq['question'],
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => $faq['answer'],
+                        ],
+                    ])
+                    ->all(),
+            ];
+        }
+
+        return $extra;
+    }
+
+    /**
+     * 「キャラ名 身長, キャラ名 クラス」から ["身長", "クラス"] を取り出す。
+     */
+    private static function keywordFacets(?string $keywords, string $name): Collection
+    {
+        $compactName = preg_replace('/\s+/u', '', $name) ?? $name;
+
+        return self::splitKeywords($keywords)
+            ->map(function (string $keyword) use ($name, $compactName) {
+                $rest = trim(str_replace([$name, $compactName], '', $keyword));
+
+                return $rest === $keyword ? null : $rest;
+            })
+            ->filter()
+            ->map(fn (string $facet) => match (true) {
+                str_contains($facet, '学年') => 'クラス',
+                str_contains($facet, '出身') => '出身',
+                str_contains($facet, '職業') || str_contains($facet, '役職') => '職業',
+                default => $facet,
+            })
+            ->unique()
+            ->values();
+    }
+
+    private static function splitKeywords(?string $keywords): Collection
+    {
+        return collect(preg_split('/[\r\n,、;；]+/u', (string) $keywords) ?: [])
+            ->map(fn ($value) => trim(preg_replace('/\s+/u', ' ', (string) $value) ?? ''))
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * 「不明」「公式未公表」などの値は事実として扱わない。
+     */
+    private static function factValue(mixed $value): ?string
+    {
+        $text = self::plainText($value);
+
+        if (
+            $text === ''
+            || preg_match('/不明|未公表|未設定|未確認|要確認|設定なし|数値なし|参照|^なし$|^-$|推定/u', $text)
+        ) {
+            return null;
+        }
+
+        return $text;
     }
 
     private static function filledFacts(
