@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Character;
+use App\Models\Tag;
 use App\Models\Work;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -12,7 +13,7 @@ class GeneratePublicSitemap extends Command
     protected $signature = 'sitemap:generate';
 
     protected $description =
-        '公開中の作品・キャラクターを含むサイトマップを生成';
+        '公開中の作品・キャラクターと一覧ページを含むサイトマップを生成';
 
     public function handle(): int
     {
@@ -21,6 +22,30 @@ class GeneratePublicSitemap extends Command
                 'loc' => url('/'),
                 'lastmod' => now()->toAtomString(),
             ],
+        ]);
+
+        // 一覧ページ（絞り込みなし）も検索エンジンの入口として載せる。
+        // 絞り込み付きURL（?tag= など）は noindex なので載せない。
+        $latestWork = Work::query()
+            ->where('status', 'published')
+            ->max('updated_at');
+
+        $urls->push([
+            'loc' => route('public.works.index'),
+            'lastmod' => $latestWork
+                ? \Illuminate\Support\Carbon::parse($latestWork)->toAtomString()
+                : now()->toAtomString(),
+        ]);
+
+        $latestTag = class_exists(Tag::class)
+            ? Tag::query()->max('updated_at')
+            : null;
+
+        $urls->push([
+            'loc' => route('public.tags.index'),
+            'lastmod' => $latestTag
+                ? \Illuminate\Support\Carbon::parse($latestTag)->toAtomString()
+                : now()->toAtomString(),
         ]);
 
         Work::query()

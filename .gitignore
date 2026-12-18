@@ -39,3 +39,7 @@ Thumbs.db
 .env.testing
 
 /storage/framework/oshi-wiki-maintenance.json
+
+# サイトマップはサーバーで php artisan sitemap:generate で作るため管理しない
+/public/sitemap.xml
+/public/sitemap.xml.tmp
