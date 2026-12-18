@@ -134,6 +134,16 @@ class PublicContentSeoArchitectureTest extends TestCase
         );
 
         $this->assertStringContainsString(
+            '<loc>' . route('public.works.index') . '</loc>',
+            (string) $sitemap
+        );
+
+        $this->assertStringContainsString(
+            '<loc>' . route('public.tags.index') . '</loc>',
+            (string) $sitemap
+        );
+
+        $this->assertStringContainsString(
             'SEO作品',
             Work::query()->firstOrFail()->seo_title
         );
