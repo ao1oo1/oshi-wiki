@@ -240,13 +240,27 @@
                                 @endif
                             </div>
 
-                            @if ($work->tags->count())
+                            @php
+                                // トップページでは最大5つまで（同名タグは1つにまとめる）。作品一覧はこれまで通りすべて表示
+                                $cardTags = ($isHome ?? false)
+                                    ? $work->tags->unique(fn ($tag) => mb_strtolower(trim($tag->name)))->values()
+                                    : $work->tags;
+                                $cardTagLimit = ($isHome ?? false) ? 5 : null;
+                                $hiddenTagCount = $cardTagLimit ? max(0, $cardTags->count() - $cardTagLimit) : 0;
+                            @endphp
+
+                            @if ($cardTags->count())
                                 <div style="margin-top:12px;">
-                                    @foreach ($work->tags as $tag)
+                                    @foreach (($cardTagLimit ? $cardTags->take($cardTagLimit) : $cardTags) as $tag)
                                         <span class="oshi-chip">
                                             {{ $tag->name }}
                                         </span>
                                     @endforeach
+                                    @if ($hiddenTagCount > 0)
+                                        <span class="oshi-chip oshi-chip-more" style="background:transparent;" aria-label="ほか{{ $hiddenTagCount }}件のタグ">
+                                            他{{ $hiddenTagCount }}件
+                                        </span>
+                                    @endif
                                 </div>
                             @endif
 
