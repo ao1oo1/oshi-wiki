@@ -3,14 +3,101 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Character;
 use App\Models\Tag;
 use App\Models\Work;
 use App\Services\HomePageContentService;
 use App\Support\PublicEntitySeo;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class WorkController extends Controller
 {
+    /** トップページ「作品から探す」に表示する件数 */
+    public const HOME_WORK_LIMIT = 9;
+
+    /** 作品カードに表示するキャラクター数（public/works/index.blade.php と合わせる） */
+    public const CARD_CHARACTER_LIMIT = 4;
+
+    /**
+     * 作品カード（トップ・作品一覧）で使う作品の列。
+     * 作品・キャラクターには長文の列が多く、全列＋全キャラクター＋キャラクターのタグを
+     * 読み込むとデータ増加でメモリ上限（128MB）を超え、トップページが500になったため、
+     * カードに表示する分だけを読み込む。
+     *
+     * @return list<string>
+     */
+    private function workCardColumns(): array
+    {
+        return [
+            'works.id',
+            'works.title',
+            'works.title_kana',
+            'works.genre',
+            'works.original_media',
+            'works.status',
+            'works.parent_work_id',
+            'works.created_at',
+            'works.updated_at',
+        ];
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function workCardRelations(): array
+    {
+        return ['tags:tags.id,tags.name'];
+    }
+
+    /**
+     * 各作品カードの「登録キャラクター」（公開中・ID順・最大 CARD_CHARACTER_LIMIT 件）を
+     * 名前だけの軽いモデルで characters リレーションに入れる。
+     */
+    private function attachCardCharacters(Collection $works): void
+    {
+        if ($works->isEmpty()) {
+            return;
+        }
+
+        $rows = DB::table('character_work')
+            ->join('characters', 'characters.id', '=', 'character_work.character_id')
+            ->whereIn('character_work.work_id', $works->modelKeys())
+            ->where('characters.status', 'published')
+            ->whereNull('characters.deleted_at')
+            ->orderBy('character_work.work_id')
+            ->orderBy('characters.id')
+            ->select([
+                'character_work.work_id',
+                'characters.id',
+                'characters.name',
+                'characters.status',
+            ])
+            ->cursor();
+
+        $byWork = [];
+        foreach ($rows as $row) {
+            $workId = (int) $row->work_id;
+            $byWork[$workId] ??= [];
+            if (count($byWork[$workId]) >= self::CARD_CHARACTER_LIMIT || isset($byWork[$workId][$row->id])) {
+                continue;
+            }
+            $byWork[$workId][$row->id] = (new Character())->forceFill([
+                'id' => (int) $row->id,
+                'name' => $row->name,
+                'status' => $row->status,
+            ]);
+        }
+
+        $works->each(function (Work $work) use ($byWork): void {
+            $work->setRelation(
+                'characters',
+                new Collection(array_values($byWork[$work->id] ?? []))
+            );
+        });
+    }
+
     public function home(HomePageContentService $homePageContent): View
     {
         $keyword = trim((string) request('keyword', ''));
@@ -21,19 +108,12 @@ class WorkController extends Controller
         }
 
         $works = Work::query()
-            ->with([
-                'tags',
-                'linkedCharacters' => function ($query): void {
-                    $query
-                        ->where('characters.status', 'published')
-                        ->with('tags')
-                        ->reorder()
-                        ->orderBy('characters.id');
-                },
-            ])
+            ->select($this->workCardColumns())
+            ->with($this->workCardRelations())
             ->where('status', 'published')
             ->whereNull('parent_work_id')
             ->latest()
+            ->limit(self::HOME_WORK_LIMIT)
             ->get();
 
         $worksCount = Work::query()
@@ -59,12 +139,7 @@ class WorkController extends Controller
             ->where('status', 'published')
             ->count();
 
-        $works->each(function (Work $work): void {
-            $work->setRelation(
-                'characters',
-                $work->linkedCharacters
-            );
-        });
+        $this->attachCardCharacters($works);
 
         $originalMedia = Work::query()
             ->where('status', 'published')
@@ -102,16 +177,8 @@ class WorkController extends Controller
             ->values();
 
         $works = Work::query()
-            ->with([
-                'tags',
-                'linkedCharacters' => function ($query): void {
-                    $query
-                        ->where('characters.status', 'published')
-                        ->with('tags')
-                        ->reorder()
-                        ->orderBy('characters.id');
-                },
-            ])
+            ->select($this->workCardColumns())
+            ->with($this->workCardRelations())
             ->where('status', 'published')
             ->whereNull('parent_work_id')
             ->when($originalMediaFilter !== '', fn ($query) => $query->where('original_media', $originalMediaFilter))
@@ -188,12 +255,7 @@ class WorkController extends Controller
             ->orderBy('name')
             ->get();
 
-        $works->each(function (Work $work): void {
-            $work->setRelation(
-                'characters',
-                $work->linkedCharacters
-            );
-        });
+        $this->attachCardCharacters($works);
 
         return view('public.works.index', [
             'works' => $works,
