@@ -1,7 +1,5 @@
 <x-app-layout>
-    <div class="oshi-admin-layout">
-        @include('admin.partials.navigation')
-
+    <div>
         <main class="oshi-admin-main">
             @include('admin.partials.flash')
 
@@ -161,41 +159,31 @@
                         </div>
                     </section>
 
-                    <section class="oshi-card">
-                        <h2 class="text-lg font-bold text-[#2D3748]">
-                            使用できる列
-                        </h2>
-
-                        <dl class="mt-4 space-y-3 text-sm">
-                            @foreach ([
-                                ['story_event_id', '更新時のみ使用。新規登録は空欄'],
-                                ['event_number', '作中の出来事番号'],
-                                ['title', '必須。出来事の名称'],
-                                ['timing', '時期・タイミング'],
-                                ['summary', '出来事の詳しい内容'],
-                                [
-                                    'appearing_characters',
-                                    '登場人物名を自由入力。例：監督生・グリム・エース',
-                                ],
-                                ['location', '場所'],
-                                ['outcome', '出来事の結果'],
-                                ['spoiler_level', 'none / minor / major'],
-                                ['notes', '補足事項'],
-                                ['sort_order', '表示順。整数'],
-                            ] as [$column, $description])
-                                <div class="rounded-xl bg-[#F7FAFC] p-3">
-                                    <dt class="font-mono font-bold text-[#2D3748]">
-                                        {{ $column }}
-                                    </dt>
-                                    <dd class="mt-1 text-[#718096]">
-                                        {{ $description }}
-                                    </dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                    </section>
                 </div>
             </div>
+
+            @include('admin.partials.csv-format', [
+                'notes' => [
+                    'この章（'.$section->title.'）の物語詳細だけを追加・更新します。',
+                    'story_event_idが空欄の行は新規登録されます。現在のCSVを出力してIDを残したまま編集すると、該当行を更新できます。',
+                    '下の表にない列名があると取り込めません。数値の列（story_event_id・event_number・sort_order）には半角数字だけを入れてください。',
+                    '物語詳細は1章につき最大'.$eventLimit.'件です。すべての列が空欄の行は読み飛ばします。エラーの行があっても、正常な行は登録されます。',
+                    'ファイルは .csv または .txt、最大10MBです。',
+                ],
+                'rows' => [
+                    ['story_event_id', 'この章の既存の物語詳細IDと一致した場合は更新。空欄は新規登録。他の章のIDはエラーになります。', '任意'],
+                    ['event_number', '作中の出来事番号（整数）', '任意'],
+                    ['title', '出来事の名称（255文字以内）', '必須'],
+                    ['timing', '時期・タイミング', '任意'],
+                    ['summary', '出来事の詳しい内容', '任意'],
+                    ['appearing_characters', '登場人物名を自由入力。例：監督生・グリム・エース', '任意'],
+                    ['location', '場所', '任意'],
+                    ['outcome', '出来事の結果', '任意'],
+                    ['spoiler_level', 'none / minor / major（なし・軽度・重大も可）。空欄は none。', '任意'],
+                    ['notes', '補足事項', '任意'],
+                    ['sort_order', '表示順（整数）', '任意'],
+                ],
+            ])
         </main>
     </div>
 </x-app-layout>

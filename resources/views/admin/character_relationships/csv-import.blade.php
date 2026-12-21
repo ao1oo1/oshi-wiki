@@ -66,5 +66,26 @@
                 <button type="submit" class="oshi-btn">CSVを取り込む</button>
             </form>
         </div>
+
+        @include('admin.partials.csv-format', [
+            'notes' => [
+                'relationship_idが既存データと一致する行は更新されます。空欄の行は新規登録されます。',
+                '1行目に下の9列（relationship_id〜status）がすべて必要です。値が空欄の列はかまいません。',
+                'キャラクター・相手キャラクターは、指定した作品に主作品または追加作品として紐付いている必要があります。同じキャラクター同士は登録できません。',
+                'すべての列が空欄の行は読み飛ばします。エラーの行があっても、正常な行は登録されます。',
+                'ファイルは .csv または .txt、最大10MBです。',
+            ],
+            'rows' => [
+                ['relationship_id', '既存の関係性IDを入れるとその関係性を更新。空欄は新規登録。存在しないIDはエラーになります。', '任意'],
+                ['work_id', '作品ID', '必須'],
+                ['from_character_id', '画面の「キャラクター」にあたるキャラクターのID（このキャラクターから見た関係）', '必須'],
+                ['to_character_id', '画面の「相手キャラクター」にあたるキャラクターのID', '必須'],
+                ['called_name', '呼び方（キャラクターが相手をどう呼ぶか）', '任意'],
+                ['relationship', '関係性', '任意'],
+                ['impression', '印象・気持ち等', '任意'],
+                ['notes', '補足メモ', '任意'],
+                ['status', 'published / draft / private。空欄の場合は画面の「状態が空欄の場合」の値。', '任意'],
+            ],
+        ])
     </div>
 </x-app-layout>

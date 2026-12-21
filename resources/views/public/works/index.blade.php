@@ -77,7 +77,6 @@
             @else
                 <h1>作品一覧</h1>
             @endif
-            @if ($isHome ?? false)
                 <form
                     method="GET"
                     action="{{ route('public.works.index') }}"
@@ -99,6 +98,15 @@
                         >
                     @endif
 
+                    @if (!($isHome ?? false) && !empty($selectedOriginalMedia))
+                        {{-- 作品一覧では、選んでいる原作媒体のまま検索する --}}
+                        <input
+                            type="hidden"
+                            name="original_media"
+                            value="{{ $selectedOriginalMedia }}"
+                        >
+                    @endif
+
                     <button type="submit">
                         検索
                     </button>
@@ -109,6 +117,7 @@
                     スペース区切りでAND検索できます。
                 </p>
 
+            @if ($isHome ?? false)
                 @include('public.partials.home-news')
             @endif
         </section>
@@ -152,16 +161,39 @@
                 </div>
             @endif
         </section>
+        @elseif (($originalMedia ?? collect())->count())
+        <section class="oshi-section" id="works-media-filter">
+            <h2 class="oshi-section-title">原作媒体で絞り込み</h2>
+            <div class="oshi-card">
+                <div class="flex flex-wrap gap-2">
+                    <a
+                        href="{{ route('public.works.index', array_filter(['keyword' => $keyword ?? '', 'tag_id' => $selectedTagId ?? ''])) }}"
+                        class="oshi-chip"
+                        @if (empty($selectedOriginalMedia)) style="background:#FED7E2;" aria-current="true" @endif
+                    >
+                        すべて
+                    </a>
+                    @foreach ($originalMedia as $media)
+                        <a
+                            href="{{ route('public.works.index', array_filter(['keyword' => $keyword ?? '', 'tag_id' => $selectedTagId ?? '', 'original_media' => $media])) }}"
+                            class="oshi-chip"
+                            @if (($selectedOriginalMedia ?? '') === $media) style="background:#FED7E2;" aria-current="true" @endif
+                        >
+                            {{ $media }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
         @endif
 
-                @if ($isHome ?? false)
-<section class="oshi-section">
+<section class="oshi-section" @if (!($isHome ?? false)) id="works-tag-filter" @endif>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="oshi-section-title">
                     タグから探す
                 </h2>
 
-                @if (($isHome ?? false) && ($tagsCount ?? 0) > 18)
+                @if (($tagsCount ?? 0) > 18)
                     <a href="{{ route('public.tags.index') }}" class="oshi-btn oshi-btn-sub">
                         すべて見る
                     </a>
@@ -172,7 +204,7 @@
                 <div class="oshi-card">
                     <div class="flex flex-wrap gap-2">
                         <a
-                            href="{{ route('public.works.index', ['keyword' => $keyword]) }}"
+                            href="{{ route('public.works.index', ($isHome ?? false) ? ['keyword' => $keyword] : array_filter(['keyword' => $keyword ?? '', 'original_media' => $selectedOriginalMedia ?? ''])) }}"
                             class="oshi-chip"
                             @if (empty($selectedTagId)) style="background:#FED7E2;" @endif
                         >
@@ -181,7 +213,7 @@
 
                         @foreach ($tags as $tag)
                             <a
-                                href="{{ route('public.works.index', array_filter(['keyword' => $keyword, 'tag_id' => $tag->id])) }}"
+                                href="{{ route('public.works.index', array_filter(['keyword' => $keyword, 'tag_id' => $tag->id] + (($isHome ?? false) ? [] : ['original_media' => $selectedOriginalMedia ?? '']))) }}"
                                 class="oshi-chip"
                                 @if (($selectedTagId ?? '') == $tag->id) style="background:#FED7E2;" @endif
                             >
@@ -201,7 +233,6 @@
                 </div>
             @endif
         </section>
-        @endif
 
         @if ($isHome ?? false)
             @include('public.partials.popular-works')
@@ -241,17 +272,15 @@
                             </div>
 
                             @php
-                                // トップページでは最大5つまで（同名タグは1つにまとめる）。作品一覧はこれまで通りすべて表示
-                                $cardTags = ($isHome ?? false)
-                                    ? $work->tags->unique(fn ($tag) => mb_strtolower(trim($tag->name)))->values()
-                                    : $work->tags;
-                                $cardTagLimit = ($isHome ?? false) ? 5 : null;
-                                $hiddenTagCount = $cardTagLimit ? max(0, $cardTags->count() - $cardTagLimit) : 0;
+                                // トップページ・作品一覧とも最大5つまで（同名タグは1つにまとめる）。すべてのタグは作品ページで表示
+                                $cardTags = $work->tags->unique(fn ($tag) => mb_strtolower(trim($tag->name)))->values();
+                                $cardTagLimit = 5;
+                                $hiddenTagCount = max(0, $cardTags->count() - $cardTagLimit);
                             @endphp
 
                             @if ($cardTags->count())
                                 <div style="margin-top:12px;">
-                                    @foreach (($cardTagLimit ? $cardTags->take($cardTagLimit) : $cardTags) as $tag)
+                                    @foreach ($cardTags->take($cardTagLimit) as $tag)
                                         <span class="oshi-chip">
                                             {{ $tag->name }}
                                         </span>
@@ -326,6 +355,11 @@
                         コントリビューター募集中。開発者コミュニティ
                         <a href="{{ route('public.contact.create', ['category' => 'discord']) }}" class="oshi-chip">Discord</a>
                         へのメンバーも募集しております。
+                    </p>
+                    <p>
+                        最新情報は公式Xアカウント
+                        <a href="https://x.com/Oshi_Wiki" class="oshi-chip" target="_blank" rel="noopener noreferrer">@Oshi_Wiki</a>
+                        で発信しています。
                     </p>
                 </div>
             </section>

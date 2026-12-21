@@ -240,6 +240,7 @@ class CharacterCsvImportController extends Controller
             'seo_description' => '',
             'seo_keywords' => 'キャラ名 口調, キャラ名 一人称',
             'status' => 'draft',
+            'display_order' => '1',
             'tag_ids' => '',
             'tag_names' => '主人公,学生',
         ];

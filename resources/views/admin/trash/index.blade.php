@@ -6,8 +6,6 @@
     </x-slot>
 
     <div class="p-6">
-        @include('admin.partials.navigation')
-
         @if (session('success'))
             <div class="mb-4 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-bold text-green-800">
                 {{ session('success') }}

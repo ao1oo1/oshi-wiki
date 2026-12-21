@@ -52,16 +52,29 @@
         </div>
 
         <div class="oshi-card mt-6">
-            <h2 class="mb-3 text-xl font-bold">CSVの形式</h2>
-            <p>列名：name,reading,aliases,type,subcategory,applies_to,summary,description,writing_notes,sort_order,status</p>
-            <ul class="mt-3 list-disc pl-6 text-sm leading-7">
-                <li><strong>name</strong>（タグ名）だけ必須です。ほかの列は省略できます（既存タグの更新で列を省くと、今の値のままになります）。</li>
-                <li><strong>type</strong>（種類）：{{ implode(' / ', array_map(fn ($k, $v) => $k.'＝'.$v, array_keys(\App\Support\TagTaxonomy::TYPES), \App\Support\TagTaxonomy::TYPES)) }}。日本語の表示名でも取り込めます。空欄は other です。</li>
-                <li><strong>subcategory</strong>（小分類）：種類ごとに決まった値です（例：character の speech＝口調・話し方）。日本語の表示名でも取り込めます。</li>
-                <li><strong>applies_to</strong>（付けられる対象）：both / works / characters</li>
-                <li><strong>aliases</strong>（別名）は「、」区切り、<strong>sort_order</strong>（表示順）は数字です。</li>
-                <li>サンプルCSVをダウンロードすると、すべての列の書き方を確認できます。</li>
-            </ul>
+            @include('admin.partials.csv-format', [
+                'card' => false,
+                'notes' => [
+                    'tag_id（または id）が既存データと一致する行は更新されます。空欄または存在しないIDは新規登録されます。',
+                    '必須列は name だけです。ほかの列は省略できます（既存タグの更新で列を省くと、今の値のままになります）。',
+                    'すべての列が空欄の行は読み飛ばします。エラーの行があっても、正常な行は登録されます。',
+                    'ファイルは .csv または .txt、最大5MBです。サンプルCSVで、すべての列の書き方を確認できます。',
+                ],
+                'rows' => [
+                    ['tag_id / id', '既存IDと一致した場合は更新。空欄または存在しないIDは新規登録。', '任意'],
+                    ['name', 'タグ名（255文字以内）', '必須'],
+                    ['reading', 'よみがな（255文字以内）', '任意'],
+                    ['aliases', '別名・表記ゆれ（「、」区切り）', '任意'],
+                    ['type', implode(' / ', array_map(fn ($k, $v) => $k.'＝'.$v, array_keys(\App\Support\TagTaxonomy::TYPES), \App\Support\TagTaxonomy::TYPES)).'。日本語の表示名でも取り込めます。空欄は other。', '任意'],
+                    ['subcategory', '小分類。種類ごとに決まった値です（下の「小分類の一覧」参照）。日本語の表示名でも取り込めます。', '任意'],
+                    ['applies_to', '付けられる対象：both / works / characters', '任意'],
+                    ['summary', '短い説明（120文字以内）', '任意'],
+                    ['description', '説明', '任意'],
+                    ['writing_notes', '二次創作で使うときのポイント・注意（5000文字以内）', '任意'],
+                    ['sort_order', '表示順（0〜99999の整数）。空欄は0。', '任意'],
+                    ['status', 'published / draft / private。空欄の場合は画面の「初期状態」の値。', '任意'],
+                ],
+            ])
             <details class="mt-3 text-sm">
                 <summary class="cursor-pointer font-bold">小分類の一覧</summary>
                 <table class="mt-2 w-full text-left">

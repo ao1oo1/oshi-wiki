@@ -26,12 +26,14 @@
                             {{ $relatedWork->title }}
                         </a>
 
-                        <a
-                            href="{{ route('public.works.show', $relatedWork) }}#work-story-sections"
-                            class="oshi-chip hover:underline"
-                        >
-                            {{ $relatedWork->title }}の章・ストーリー
-                        </a>
+                        @if (config('public_pages.show_work_story_sections', false))
+                            <a
+                                href="{{ route('public.works.show', $relatedWork) }}#work-story-sections"
+                                class="oshi-chip hover:underline"
+                            >
+                                {{ $relatedWork->title }}の章・ストーリー
+                            </a>
+                        @endif
                     @endforeach
                 </div>
             </div>

@@ -50,6 +50,7 @@ final class CharacterCsvUpdateOptions
             'name_english' => '英語名',
             'voice_actors' => 'CV（声優）',
             'status' => '公開状態',
+            'display_order' => '表示順',
         ],
         'B. プロフィール' => [
             'gender' => '性別',

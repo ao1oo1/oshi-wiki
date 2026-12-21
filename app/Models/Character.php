@@ -47,6 +47,7 @@ class Character extends Model
         'aliases',
         'name_english',
         'voice_actors',
+        'display_order',
         'search_keywords',
         'seo_title',
         'seo_description',
@@ -98,6 +99,7 @@ class Character extends Model
     {
         return [
             'source_checked_at' => 'date',
+            'display_order' => 'integer',
             'reviewed_at' => 'datetime',
         ];
     }

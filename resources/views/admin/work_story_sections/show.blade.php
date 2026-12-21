@@ -41,23 +41,17 @@
 
                 <div class="mt-5">
                     <p class="oshi-label">概要</p>
-                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">
-                        {{ $section->synopsis ?: '未設定' }}
-                    </div>
+                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">{{ trim((string) ($section->synopsis)) ?: '未設定' }}</div>
                 </div>
 
                 <div class="mt-5">
                     <p class="oshi-label">この章までに登場する設定</p>
-                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">
-                        {{ $section->cumulative_settings ?: '未設定' }}
-                    </div>
+                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">{{ trim((string) ($section->cumulative_settings)) ?: '未設定' }}</div>
                 </div>
 
                 <div class="mt-5">
                     <p class="oshi-label">備考</p>
-                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">
-                        {{ $section->notes ?: '未設定' }}
-                    </div>
+                    <div class="whitespace-pre-wrap rounded-xl bg-gray-50 p-4">{{ trim((string) ($section->notes)) ?: '未設定' }}</div>
                 </div>
             </div>
 
@@ -110,20 +104,18 @@
                         </div>
 
                         @if ($event->summary)
-                            <p class="mt-3 whitespace-pre-wrap">{{ $event->summary }}</p>
+                            <p class="mt-3 whitespace-pre-wrap">{{ trim((string) $event->summary) }}</p>
                         @endif
                         @if ($event->appearing_characters)
                             <div class="mt-3 rounded-lg bg-[#FFF7FA] p-3">
                                 <strong>登場キャラクター</strong>
-                                <p class="mt-1 whitespace-pre-wrap">
-                                    {{ $event->appearing_characters }}
-                                </p>
+                                <p class="mt-1 whitespace-pre-wrap">{{ trim((string) ($event->appearing_characters)) }}</p>
                             </div>
                         @endif
                         @if ($event->outcome)
                             <div class="mt-3 rounded-lg bg-gray-50 p-3">
                                 <strong>結果</strong>
-                                <p class="whitespace-pre-wrap">{{ $event->outcome }}</p>
+                                <p class="whitespace-pre-wrap">{{ trim((string) $event->outcome) }}</p>
                             </div>
                         @endif
                     </div>
@@ -177,9 +169,7 @@
                                             ?: '未設定'
                                         }}
                                     </td>
-                                    <td class="whitespace-pre-wrap">
-                                        {{ $character->pivot->notes ?: '未設定' }}
-                                    </td>
+                                    <td class="whitespace-pre-wrap">{{ trim((string) ($character->pivot->notes)) ?: '未設定' }}</td>
                                 </tr>
                             @empty
                                 <tr>

@@ -51,6 +51,9 @@
                     <span class="rounded-full bg-[#FFF5F7] px-3 py-1 text-sm font-bold text-[#2D3748]">
                         ネタバレ：{{ $spoilerLabel }}
                     </span>
+                    <span class="rounded-full bg-gray-100 px-3 py-1 text-sm font-bold text-[#2D3748]">
+                        表示順：{{ $character->display_order ?? '未設定（ID順）' }}
+                    </span>
                 </div>
 
                 @if ($character->tags->count())
