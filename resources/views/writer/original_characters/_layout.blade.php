@@ -3,6 +3,7 @@
 <head>
     @include('partials.favicon')
     @include('partials.google-analytics')
+    @include('partials.google-adsense')
     @include('partials.seo-meta', ['forceNoindex' => true])
 
 

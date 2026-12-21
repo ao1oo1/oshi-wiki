@@ -50,7 +50,7 @@
             <div class="public-work-shortcuts__links">
                 <a href="#work-characters">キャラクター</a>
 
-                @if ($work->publishedStorySections->isNotEmpty())
+                @if (config('public_pages.show_work_story_sections', false) && $work->publishedStorySections->isNotEmpty())
                     <a href="#work-story-sections">
                         章・編ごとの物語詳細
                     </a>
@@ -345,7 +345,8 @@
             @endif
         </section>
 
-        @if ($work->publishedStorySections->isNotEmpty())
+        {{-- 「章・編ごとの物語詳細」は config/public_pages.php の設定で表示（現在は非表示） --}}
+        @if (config('public_pages.show_work_story_sections', false) && $work->publishedStorySections->isNotEmpty())
             <section
                 id="work-story-sections"
                 class="oshi-card public-work-anchor-section"

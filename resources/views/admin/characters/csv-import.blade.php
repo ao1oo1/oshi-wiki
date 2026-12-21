@@ -137,8 +137,10 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td>character_id</td><td>既存IDと一致した場合は更新。空欄または存在しないIDは新規登録。</td><td>任意</td></tr>
+                        <tr><td>character_id</td><td>既存IDと一致した場合は更新。空欄または存在しないIDは新規登録。列名は id でも取り込めます</td><td>任意</td></tr>
                         <tr><td>work_id</td><td>登録先作品ID。画面で作品を選ぶ場合は空欄可。</td><td>条件付き</td></tr>
+                        <tr><td>primary_work_id</td><td>主作品ID。work_id と同じ意味で、両方ある場合はこちらを優先</td><td>任意</td></tr>
+                        <tr><td>work_ids</td><td>紐付ける作品IDをカンマ区切りで指定（主作品は自動で含まれます）。この列を含めた場合は、キャラクターと作品の紐付けをCSVの内容に同期します</td><td>任意</td></tr>
                         <tr><td>name / character_name</td><td>キャラクター名</td><td>必須</td></tr>
                         <tr><td>name_kana</td><td>読み仮名</td><td>任意</td></tr>
                         <tr><td>real_name</td><td>本名</td><td>任意</td></tr>
@@ -172,6 +174,7 @@
                         <tr><td>seo_description</td><td>SEO説明文（320文字以内・目安160文字）。空欄なら自動で作ります</td><td>任意</td></tr>
                         <tr><td>seo_keywords</td><td>SEOキーワード（カンマ・読点・改行区切り）</td><td>任意</td></tr>
                         <tr><td>status</td><td>published / draft / private</td><td>任意</td></tr>
+                        <tr><td>display_order</td><td>表示順（0〜99999の整数）。トップページなどの作品カードで、数字が小さいほど上に表示。空欄はキャラクターID順で後ろに並びます</td><td>任意</td></tr>
                         <tr><td>tag_ids</td><td>タグIDをカンマ区切りで指定</td><td>任意</td></tr>
                         <tr><td>tag_names</td><td>既存タグ名をカンマ区切りで指定</td><td>任意</td></tr>
                         <tr><td>grade_class / tone / tone_examples</td><td>旧CSV互換用。新規作成では新しい列名を推奨。</td><td>任意</td></tr>

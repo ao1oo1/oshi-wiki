@@ -7,8 +7,6 @@
 
     <div class="p-6">
         <div class="mx-auto max-w-4xl">
-            @include('admin.partials.navigation')
-
             <div class="mb-6 flex flex-wrap gap-3">
                 <a
                     href="{{ route('admin.characters.show', $character) }}"

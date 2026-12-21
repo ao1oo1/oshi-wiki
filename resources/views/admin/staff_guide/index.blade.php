@@ -6,8 +6,6 @@
     </x-slot>
 
     <div class="p-6">
-        @include('admin.partials.navigation')
-
         <div class="mx-auto max-w-4xl">
             <div class="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-sm md:p-8">
                 <div class="mb-8">

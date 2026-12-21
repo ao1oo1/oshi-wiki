@@ -3,6 +3,10 @@
     <head>
     @include('partials.favicon')
     @include('partials.google-analytics')
+    @if (request()->is('writer', 'writer/*'))
+        {{-- 執筆補助ツール（/writer 配下）のログイン・登録画面にも AdSense を入れる --}}
+        @include('partials.google-adsense')
+    @endif
     @include('partials.seo-meta', ['forceNoindex' => true])
 
 

@@ -112,6 +112,7 @@ class CharacterCsvExportController extends Controller
             'seo_description',
             'seo_keywords',
             'status',
+            'display_order',
             'review_status',
             'reviewed_at',
             'reviewed_by',

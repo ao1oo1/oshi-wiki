@@ -30,6 +30,7 @@ class CharacterCsvImportService
         'catchphrases', 'distinctive_speech', 'tone_by_relationship', 'short_quote_examples', 'abilities',
         'background', 'story_activities', 'source_title', 'source_url', 'source_type', 'source_reliability',
         'source_checked_at', 'spoiler_level', 'seo_title', 'seo_description', 'seo_keywords',
+        'display_order',
     ];
 
     /**
@@ -304,6 +305,7 @@ class CharacterCsvImportService
             'source_reliability' => $this->normalizeEnum($value, Character::SOURCE_RELIABILITIES, 'source_reliability'),
             'spoiler_level' => $this->normalizeEnum($value, Character::SPOILER_LEVELS, 'spoiler_level'),
             'source_checked_at' => $this->normalizeDate($value),
+            'display_order' => $this->normalizeDisplayOrder($value),
             default => $value,
         };
     }
@@ -400,6 +402,21 @@ class CharacterCsvImportService
         throw new \InvalidArgumentException(
             "{$field} の値「{$value}」は使用できません。"
         );
+    }
+
+    /** 表示順：0〜99999の整数（全角数字も可）。空欄は未設定 */
+    private function normalizeDisplayOrder(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $digits = mb_convert_kana(trim($value), 'n');
+        if (! ctype_digit($digits) || (int) $digits > 99999) {
+            throw new \InvalidArgumentException("display_order（表示順）は0〜99999の整数で入力してください：{$value}");
+        }
+
+        return (string) (int) $digits;
     }
 
     private function normalizeDate(?string $value): ?string

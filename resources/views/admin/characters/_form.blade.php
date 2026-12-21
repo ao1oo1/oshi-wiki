@@ -107,6 +107,17 @@
                 <option value="private" @selected(old('status', $currentCharacter?->status ?? '') === 'private')>非公開</option>
             </select>
         </div>
+
+        <div>
+            <label for="display_order" class="mb-1 block font-bold">表示順（任意）</label>
+            <p class="mb-2 text-sm text-[#718096]">トップページなどの作品カードに並べる順番です。数字が小さいほど上に表示します。空欄のキャラクターは、表示順を入れたキャラクターの後にキャラクターIDの小さい順で並びます。</p>
+            <input id="display_order" name="display_order" type="number" min="0" max="99999" step="1" inputmode="numeric"
+                   value="{{ old('display_order', $currentCharacter?->display_order) }}"
+                   class="{{ $fieldClass }}" placeholder="例：1">
+            @error('display_order')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
     @else
         <div class="rounded-2xl bg-pink-50 p-4 text-sm text-[#4A5568]">
             情報入力スタッフによる登録・編集は、最高管理者への承認申請として保存されます。

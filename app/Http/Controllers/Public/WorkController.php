@@ -52,7 +52,7 @@ class WorkController extends Controller
     }
 
     /**
-     * 各作品カードの「登録キャラクター」（公開中・ID順・最大 CARD_CHARACTER_LIMIT 件）を
+     * 各作品カードの「登録キャラクター」（公開中・表示順→ID順・最大 CARD_CHARACTER_LIMIT 件）を
      * 名前だけの軽いモデルで characters リレーションに入れる。
      */
     private function attachCardCharacters(Collection $works): void
@@ -67,6 +67,9 @@ class WorkController extends Controller
             ->where('characters.status', 'published')
             ->whereNull('characters.deleted_at')
             ->orderBy('character_work.work_id')
+            // 表示順（任意）が入っているキャラクターを小さい順に先頭へ。未入力はその後にID順
+            ->orderByRaw('characters.display_order IS NULL')
+            ->orderBy('characters.display_order')
             ->orderBy('characters.id')
             ->select([
                 'character_work.work_id',
@@ -253,7 +256,27 @@ class WorkController extends Controller
                 },
             ])
             ->orderBy('name')
+            ->limit(18)
             ->get();
+
+        // 選んでいるタグが18件の外にあっても、タグ欄に表示して選択中とわかるようにする
+        if ($tagId && ! $tags->contains('id', (int) $tagId)) {
+            $selectedTag = Tag::query()
+                ->where('status', 'published')
+                ->withCount([
+                    'works' => fn ($query) => $query->where('status', 'published'),
+                    'characters' => fn ($query) => $query->where('status', 'published'),
+                ])
+                ->find($tagId);
+
+            if ($selectedTag) {
+                $tags->push($selectedTag);
+            }
+        }
+
+        $tagsCount = Tag::query()
+            ->where('status', 'published')
+            ->count();
 
         $this->attachCardCharacters($works);
 
@@ -266,7 +289,7 @@ class WorkController extends Controller
             'selectedOriginalMedia' => $originalMediaFilter,
             'isHome' => false,
             'worksCount' => null,
-            'tagsCount' => null,
+            'tagsCount' => $tagsCount,
         ]);
     }
 
@@ -562,7 +585,11 @@ class WorkController extends Controller
                     ->with(['fromCharacter', 'toCharacter'])
                     ->latest();
             },
-            'publishedStorySections' => function ($query) {
+        ]);
+
+        // 「章・編ごとの物語詳細」を表示するときだけ読み込む（config/public_pages.php）
+        if (config('public_pages.show_work_story_sections', false)) {
+            $work->load(['publishedStorySections' => function ($query) {
                 $query->with([
                     'events',
                     'characters' => function ($characterQuery) {
@@ -586,8 +613,8 @@ class WorkController extends Controller
                             ]);
                     },
                 ]);
-            },
-        ]);
+            }]);
+        }
 
         $work->setRelation(
             'characters',
