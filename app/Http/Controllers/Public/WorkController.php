@@ -8,6 +8,7 @@ use App\Models\Tag;
 use App\Models\Work;
 use App\Services\HomePageContentService;
 use App\Support\PublicEntitySeo;
+use App\Support\TagTaxonomy;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -33,8 +34,9 @@ class WorkController extends Controller
      */
     /**
      * 「タグから探す」に出すタグ。
-     * 公開中の作品・キャラクターの登録件数（合計）が多い順に最大 TAG_LIST_LIMIT 件。
-     * 登録件数が0件のタグは出さない。
+     * 種類が「ジャンル・作品の特徴」（genre）のタグだけを、公開中の作品の登録件数が
+     * 多い順に最大 TAG_LIST_LIMIT 件。登録件数が0件のタグは出さない。
+     * （キャラクターの特徴などのタグは作品の絞り込みには使わないため出さない）
      */
     private function listedTags(): Collection
     {
@@ -42,15 +44,10 @@ class WorkController extends Controller
 
         return Tag::query()
             ->where('status', 'published')
-            ->where(function ($query) use ($published): void {
-                $query->whereHas('works', $published)
-                    ->orWhereHas('characters', $published);
-            })
-            ->withCount([
-                'works' => $published,
-                'characters' => $published,
-            ])
-            ->orderByRaw('(works_count + characters_count) desc')
+            ->where('type', TagTaxonomy::TYPE_GENRE)
+            ->whereHas('works', $published)
+            ->withCount(['works' => $published])
+            ->orderByDesc('works_count')
             ->orderBy('name')
             ->limit(self::TAG_LIST_LIMIT)
             ->get();
