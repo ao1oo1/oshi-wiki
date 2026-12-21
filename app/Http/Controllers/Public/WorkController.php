@@ -20,6 +20,9 @@ class WorkController extends Controller
     /** 作品カードに表示するキャラクター数（public/works/index.blade.php と合わせる） */
     public const CARD_CHARACTER_LIMIT = 4;
 
+    // 「タグから探す」に出すタグの最大数
+    public const TAG_LIST_LIMIT = 18;
+
     /**
      * 作品カード（トップ・作品一覧）で使う作品の列。
      * 作品・キャラクターには長文の列が多く、全列＋全キャラクター＋キャラクターのタグを
@@ -28,6 +31,31 @@ class WorkController extends Controller
      *
      * @return list<string>
      */
+    /**
+     * 「タグから探す」に出すタグ。
+     * 公開中の作品・キャラクターの登録件数（合計）が多い順に最大 TAG_LIST_LIMIT 件。
+     * 登録件数が0件のタグは出さない。
+     */
+    private function listedTags(): Collection
+    {
+        $published = fn ($query) => $query->where('status', 'published');
+
+        return Tag::query()
+            ->where('status', 'published')
+            ->where(function ($query) use ($published): void {
+                $query->whereHas('works', $published)
+                    ->orWhereHas('characters', $published);
+            })
+            ->withCount([
+                'works' => $published,
+                'characters' => $published,
+            ])
+            ->orderByRaw('(works_count + characters_count) desc')
+            ->orderBy('name')
+            ->limit(self::TAG_LIST_LIMIT)
+            ->get();
+    }
+
     private function workCardColumns(): array
     {
         return [
@@ -124,19 +152,7 @@ class WorkController extends Controller
             ->whereNull('parent_work_id')
             ->count();
 
-        $tags = Tag::query()
-            ->where('status', 'published')
-            ->withCount([
-                'works' => function ($query) {
-                    $query->where('status', 'published');
-                },
-                'characters' => function ($query) {
-                    $query->where('status', 'published');
-                },
-            ])
-            ->orderBy('name')
-            ->limit(18)
-            ->get();
+        $tags = $this->listedTags();
 
         $tagsCount = Tag::query()
             ->where('status', 'published')
@@ -245,19 +261,7 @@ class WorkController extends Controller
             ->orderBy('original_media')
             ->pluck('original_media');
 
-        $tags = Tag::query()
-            ->where('status', 'published')
-            ->withCount([
-                'works' => function ($query) {
-                    $query->where('status', 'published');
-                },
-                'characters' => function ($query) {
-                    $query->where('status', 'published');
-                },
-            ])
-            ->orderBy('name')
-            ->limit(18)
-            ->get();
+        $tags = $this->listedTags();
 
         // 選んでいるタグが18件の外にあっても、タグ欄に表示して選択中とわかるようにする
         if ($tagId && ! $tags->contains('id', (int) $tagId)) {
